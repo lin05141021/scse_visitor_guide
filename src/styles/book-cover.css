@@ -1,0 +1,774 @@
+/* ============================================================================
+ * book-cover.css — 2027 智慧城市展｜立體翻頁手冊、右側五色書籤與展開放大轉場
+ * 動畫以 GPU 合成屬性為主，支援桌機懸停、手機無圖示防溢出、直橫向自適應與減少動態
+ * ============================================================================ */
+
+:root {
+  --book-ink: #1f2a37;
+  --tab-explore: #4e2f90;
+  --tab-explore-ink: #ffffff;
+  --tab-theme: #0277bd;
+  --tab-theme-ink: #ffffff;
+  --tab-ai: #00836c;
+  --tab-ai-ink: #ffffff;
+  --tab-forum: #c8267e;
+  --tab-forum-ink: #ffffff;
+  --tab-info: #f2b418;
+  --tab-info-ink: #3e2500;
+}
+
+.cover-shell {
+  height: 100svh;
+  width: 100%;
+  background: linear-gradient(135deg, #eaf8ff 0%, #f4fbff 50%, #e6f7f1 100%);
+  color: var(--book-ink);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.cover-shell.is-zooming header,
+.cover-shell.is-zooming .stage__hint,
+.cover-shell.is-zooming .stage__foot-tip,
+.cover-shell.is-zooming .book-tabs,
+.cover-shell.is-zooming .book__cover,
+.cover-shell.is-zooming .book__pages,
+.cover-shell.is-zooming .book::after {
+  opacity: 0 !important;
+  transition: opacity 0.28s ease !important;
+  pointer-events: none;
+}
+
+.book-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 20px 16px max(28px, env(safe-area-inset-bottom));
+  width: 100%;
+}
+
+.stage__hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+  text-align: center;
+  margin: 0;
+  line-height: 1.5;
+  transition: opacity 0.28s ease;
+}
+
+.stage__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #dcf5ee;
+  color: #0b6b57;
+  border: 1px solid #b5eadb;
+}
+
+.stage__chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0d9488;
+}
+
+/* 書本外層：右側預留書籤寬度，讓「書＋書籤」視覺整體置中且不爆版 */
+.book-wrap {
+  padding-right: 48px;
+  padding-left: 4px;
+  max-width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 書本主體：精準配合 724x1024 官方海報比例 (0.707) */
+.book {
+  position: relative;
+  width: min(368px, 72vw);
+  aspect-ratio: 724 / 1024;
+  perspective: 1700px;
+}
+
+/* 柔和地面陰影 */
+.book::after {
+  content: "";
+  position: absolute;
+  left: 5%;
+  right: -6%;
+  bottom: -24px;
+  height: 24px;
+  background: radial-gradient(closest-side, rgba(15, 42, 74, 0.28), transparent 76%);
+  filter: blur(5px);
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.28s ease;
+}
+
+/* 書頁厚度（層疊紙邊） */
+.book__pages {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  border-radius: 3px 9px 9px 3px;
+  box-shadow:
+    2px 2px 0 #f4f7fb,
+    4px 4px 0 #e6ecf4,
+    6px 6px 0 #d5dfec,
+    8px 9px 18px rgba(15, 42, 74, 0.16);
+  z-index: 1;
+}
+
+/* 翻開封面後露出的右半頁內頁（1:1 對齊書頁尺寸） */
+.book__inside {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px 9px 9px 3px;
+  background: linear-gradient(180deg, #f8fbff 0%, #eef6fb 55%, #f5faf8 100%);
+  border: 1px solid #d7e3ef;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 14px 12px 12px 18px;
+}
+
+.book__inside-spine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 22px;
+  background: linear-gradient(90deg, rgba(15, 35, 66, 0.16), transparent);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* 內頁內容與平面圖：翻開時柔和漸出（opacity + scale） */
+.book__inside-content {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  opacity: 0;
+  transform: scale(0.95) translateY(4px);
+  transition: opacity 0.56s ease 0.2s, transform 0.62s cubic-bezier(0.22, 0.72, 0.2, 1) 0.2s;
+}
+
+.book.is-open .book__inside-content {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+.book__inside-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.book__inside-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  background: #0d9488;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.book__inside-floor {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #475569;
+  background: #ffffff;
+  border: 1px solid #d5e2ee;
+  padding: 1px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* 對齊書頁尺寸的平面圖預覽畫框 */
+.book__inside-mapframe {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #d5e3ef;
+  box-shadow: inset 0 1px 3px rgba(15, 42, 74, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  overflow: hidden;
+  position: relative;
+}
+
+.book__inside-mapimg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 0.64s ease 0.26s, transform 0.68s cubic-bezier(0.22, 0.72, 0.2, 1) 0.26s;
+}
+
+.book.is-open .book__inside-mapimg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.book__inside-foot {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #dce6f1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.book__inside-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f2942;
+  line-height: 1.3;
+}
+
+.book__inside-sub {
+  font-size: 11px;
+  color: #475569;
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
+/* ==================== 右頁漸顯後「放大展開成全螢幕」無縫轉場層 ==================== */
+.book-zoom-portal {
+  position: fixed;
+  z-index: 90;
+  border-radius: 3px 9px 9px 3px;
+  background: linear-gradient(180deg, #f8fbff 0%, #eef6fb 55%, #f5faf8 100%);
+  border: 1px solid #d7e3ef;
+  box-shadow: 0 20px 50px rgba(15, 42, 74, 0.28);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 12px 12px 18px;
+  transition:
+    top 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.64s ease,
+    padding 0.64s ease,
+    background-color 0.6s ease,
+    border-color 0.5s ease;
+}
+
+.book-zoom-portal.is-expanded {
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100svh !important;
+  border-radius: 0 !important;
+  border-color: transparent !important;
+  padding: 18px 20px !important;
+  background: #0b1120 !important;
+}
+
+.book-zoom-portal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  transition: opacity 0.3s ease;
+}
+
+.book-zoom-portal__mapwrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #d5e3ef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  overflow: hidden;
+  transition: background-color 0.42s ease, border-color 0.42s ease, border-radius 0.42s ease;
+}
+
+.book-zoom-portal.is-expanded .book-zoom-portal__mapwrap {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(51, 65, 85, 0.65);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.book-zoom-portal__mapimg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  transition: opacity 0.4s ease, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.book-zoom-portal.is-expanded .book-zoom-portal__mapimg {
+  opacity: 0.92;
+  transform: scale(1.02);
+}
+
+.book-zoom-portal__foot {
+  margin-top: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #dce6f1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  transition: background-color 0.38s ease, border-color 0.38s ease, color 0.38s ease;
+}
+
+.book-zoom-portal.is-expanded .book-zoom-portal__foot {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: rgba(51, 65, 85, 0.75);
+}
+
+.book-zoom-portal.is-expanded .book__inside-title {
+  color: #f8fafc;
+}
+
+.book-zoom-portal.is-expanded .book__inside-sub {
+  color: #94a3b8;
+}
+
+/* 進入正式互動工作區時的柔和淡入 */
+@keyframes workspaceFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.app-workspace-enter {
+  animation: workspaceFadeIn 0.42s ease-out both;
+}
+
+/* 可翻開的 3D 封面 */
+.book__cover {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  z-index: 4;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 0.78s cubic-bezier(0.22, 0.72, 0.2, 1);
+  border-radius: 3px 9px 9px 3px;
+  box-shadow: 0 18px 32px -14px rgba(15, 42, 74, 0.42);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.book__cover picture,
+.book__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: block;
+}
+
+/* 封面內面（翻開後看到封面背面紙質） */
+.book__cover-back {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(270deg, #dde5f0 0%, #f1f5f9 18%, #f8fafc 100%);
+  border: 1px solid #cbd5e1;
+  transform: rotateY(180deg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* 左緣立體書脊光影 */
+.book__spine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 16px;
+  border-radius: 3px 0 0 3px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+      rgba(0, 0, 0, 0.3) 0%,
+      rgba(255, 255, 255, 0.36) 44%,
+      rgba(0, 0, 0, 0.08) 78%,
+      transparent 100%);
+}
+
+/* 桌機懸停微翻提示（手機無 hover 不觸發） */
+@media (hover: hover) {
+  .book:hover:not(.is-open) .book__cover {
+    transform: rotateY(-10deg);
+  }
+}
+
+/* 翻開狀態 */
+.book.is-open .book__cover {
+  transform: rotateY(-165deg);
+}
+
+/* ==================== 右側五色書籤導覽 ==================== */
+.book-tabs {
+  position: absolute;
+  top: 2.5%;
+  bottom: 2.5%;
+  left: 100%;
+  margin-left: -4px;
+  z-index: 3;
+}
+
+.book-tabs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.book-tabs li {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.book-tab {
+  --bg: var(--tab-explore);
+  --fg: var(--tab-explore-ink);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 48px;
+  height: 100%;
+  min-height: 58px;
+  padding: 6px 4px;
+  border-radius: 0 12px 12px 0;
+  background: var(--bg);
+  color: var(--fg);
+  text-decoration: none;
+  box-shadow: 2px 3px 8px rgba(15, 42, 74, 0.22);
+  transform: translateX(-6px);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  animation: bookTabIn 0.45s cubic-bezier(0.22, 0.72, 0.2, 1) both;
+  -webkit-tap-highlight-color: transparent;
+  overflow: visible;
+}
+
+.book-tab--explore {
+  --bg: var(--tab-explore);
+  --fg: var(--tab-explore-ink);
+}
+
+.book-tab--tour {
+  --bg: var(--tab-theme);
+  --fg: var(--tab-theme-ink);
+}
+
+.book-tab--match {
+  --bg: var(--tab-ai);
+  --fg: var(--tab-ai-ink);
+}
+
+.book-tab--events {
+  --bg: var(--tab-forum);
+  --fg: var(--tab-forum-ink);
+}
+
+.book-tab--info {
+  --bg: var(--tab-info);
+  --fg: var(--tab-info-ink);
+}
+
+.book-tabs li:nth-child(1) .book-tab {
+  animation-delay: 0.08s;
+}
+
+.book-tabs li:nth-child(2) .book-tab {
+  animation-delay: 0.16s;
+}
+
+.book-tabs li:nth-child(3) .book-tab {
+  animation-delay: 0.24s;
+}
+
+.book-tabs li:nth-child(4) .book-tab {
+  animation-delay: 0.32s;
+}
+
+.book-tabs li:nth-child(5) .book-tab {
+  animation-delay: 0.40s;
+}
+
+@keyframes bookTabIn {
+  from {
+    transform: translateX(-42px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(-6px);
+    opacity: 1;
+  }
+}
+
+.book-tab__icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.book-tab__label {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-weight: 700;
+  font-size: 14.5px;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+/* 英文版直書旋轉呈現，避免英文字母垂直堆疊難讀 */
+.book-tab__label--en {
+  text-orientation: mixed;
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+}
+
+.book-tab:hover,
+.book-tab:focus-visible {
+  transform: translateX(6px);
+}
+
+.book-tab:focus-visible {
+  outline: 3px solid #111827;
+  outline-offset: 2px;
+  z-index: 6;
+}
+
+.book-tab[aria-current="page"],
+.book-tab.is-selected {
+  transform: translateX(12px);
+}
+
+/* 副標題小卡：僅於支援 hover 的桌機／鍵盤聚焦時往右浮出 */
+.book-tab__sub {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  width: max-content;
+  max-width: 230px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--book-ink);
+  border: 1px solid #dbe5f0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  box-shadow: 0 8px 20px rgba(15, 42, 74, 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  z-index: 20;
+  display: none;
+}
+
+@media (hover: hover) {
+  .book-tab__sub {
+    display: block;
+  }
+
+  .book-tab:hover .book-tab__sub,
+  .book-tab:focus-visible .book-tab__sub {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+.stage__foot-tip {
+  font-size: 12px;
+  color: #64748b;
+  text-align: center;
+  margin-top: 8px;
+  transition: opacity 0.28s ease;
+}
+
+/* ==================== 手機版：隱藏書籤 icon，讓文字乾淨居中絕不溢出 ==================== */
+@media (max-width: 640px) {
+  .book-stage {
+    gap: 14px;
+    padding: 14px 12px max(24px, env(safe-area-inset-bottom));
+  }
+
+  .book-wrap {
+    padding-right: 44px;
+  }
+
+  .book {
+    width: min(320px, 74vw);
+  }
+
+  .book-tabs ul {
+    gap: 6px;
+  }
+
+  .book-tab {
+    width: 44px;
+    min-height: 52px;
+    gap: 0;
+    padding: 4px 2px;
+    border-radius: 0 10px 10px 0;
+  }
+
+  .book-tab__icon {
+    display: none !important;
+  }
+
+  .book-tab__label {
+    font-size: 13.5px;
+    letter-spacing: 0.05em;
+  }
+
+  .book-tab__label--en {
+    font-size: 11px;
+  }
+
+  .book__inside {
+    padding: 10px 10px 10px 14px;
+  }
+
+  .book__inside-title {
+    font-size: 13px;
+  }
+
+  .book__inside-sub {
+    font-size: 10.5px;
+  }
+}
+
+/* 極小螢幕（<= 380px，如 360px 寬手機）：無圖示＋精調字級，保證不溢出零橫向捲動 */
+@media (max-width: 380px) {
+  .book-wrap {
+    padding-right: 42px;
+  }
+
+  .book {
+    width: min(262px, 73vw);
+  }
+
+  .book-tabs ul {
+    gap: 5px;
+  }
+
+  .book-tab {
+    width: 44px;
+    min-height: 48px;
+    padding: 3px 2px;
+  }
+
+  .book-tab__label {
+    font-size: 13px;
+    letter-spacing: 0.03em;
+  }
+
+  .book-tab__label--en {
+    font-size: 10px;
+  }
+
+  .stage__hint {
+    font-size: 13px;
+  }
+}
+
+/* 手機橫向（landscape）：隱藏書籤 icon 並鎖定書高 <= 74svh，避免被上下切掉 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .book-stage {
+    gap: 8px;
+    padding: 8px 16px 18px;
+  }
+
+  .book {
+    width: auto;
+    height: min(74svh, 350px);
+    aspect-ratio: 724 / 1024;
+  }
+
+  .book-tabs ul {
+    gap: 4px;
+  }
+
+  .book-tab {
+    width: 44px;
+    min-height: 44px;
+    gap: 0;
+    padding: 2px;
+  }
+
+  .book-tab__icon {
+    display: none !important;
+  }
+
+  .book-tab__label {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  .stage__foot-tip {
+    display: none;
+  }
+}
+
+/* 減少動態無障礙設定 */
+@media (prefers-reduced-motion: reduce) {
+
+  .book__cover,
+  .book__inside-content,
+  .book__inside-mapimg,
+  .book-zoom-portal,
+  .book-tab,
+  .book-tab__sub,
+  .app-workspace-enter {
+    transition: none !important;
+    animation: none !important;
+  }
+}

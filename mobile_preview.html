@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>📱 2027 智慧城市展｜手機版實機互動預覽（v2 五大模組）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 14px 18px; background: #060B16; color: #F8FAFC;
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh; gap: 12px;
+    }
+    .top { text-align: center; }
+    h1 { margin: 0 0 4px; font-size: 18px; color: #5EEAD4; }
+    p { margin: 0; font-size: 12px; color: #94A3B8; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid #334155;
+      background: #1E293B; color: #E2E8F0; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .btn:hover { border-color: #14B8A6; color: #FFFFFF; }
+    .btn.active { background: #14B8A6; color: #06131A; border-color: #2DD4BF; }
+    .phone {
+      width: 390px; height: 780px; border-radius: 34px;
+      border: 9px solid #1E293B; box-shadow: 0 22px 55px rgba(0,0,0,0.75);
+      overflow: hidden; background: #0B1120;
+    }
+    iframe { width: 100%; height: 100%; border: none; display: block; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1>📱 2027 智慧城市展｜手機版 v2 五大模組實機預覽（390px）</h1>
+    <p>點上方按鈕快速切換各模組，手機框內可直接點封面、滑地圖、收合下方抽屜！</p>
+  </div>
+
+  <div class="bar">
+    <button class="btn active" onclick="switchView('./index.html?v=8', this)">🏠 海報封面</button>
+    <button class="btn" onclick="switchView('./index.html?module=explore&booth=P101&v=8', this)">🗺️ 自由探索</button>
+    <button class="btn" onclick="switchView('./index.html?module=tour&v=8', this)">🎯 主題導覽</button>
+    <button class="btn" onclick="switchView('./index.html?module=match&v=8', this)">🤝 AI媒合</button>
+    <button class="btn" onclick="switchView('./index.html?module=events&v=8', this)">📅 論壇活動</button>
+    <button class="btn" onclick="switchView('./index.html?module=info&v=8', this)">ℹ️ 觀展須知</button>
+  </div>
+
+  <div class="phone">
+    <iframe id="phone-frame" src="./index.html?v=8"></iframe>
+  </div>
+
+  <script>
+    function switchView(url, btn) {
+      document.getElementById("phone-frame").src = url;
+      document.querySelectorAll(".btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+  </script>
+</body>
+</html>
