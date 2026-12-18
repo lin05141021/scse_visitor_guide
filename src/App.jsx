@@ -170,15 +170,37 @@ function App() {
   }, [allBooths]);
 
   const toggleFavorite = (boothId) => {
+    const adding = !favorites.includes(boothId);
     setFavorites((prev) =>
       prev.includes(boothId) ? prev.filter((id) => id !== boothId) : [...prev, boothId]
     );
+    const b = allBooths.find((x) => x.id === boothId);
+    window.VisitorTracker?.track(adding ? "booth_favorite" : "booth_unfavorite", {
+      module: activeModule || "tour",
+      floor: b?.floor || floor,
+      lang,
+      target_id: b?.booth_no || boothId,
+      target_name: b?.display_name || b?.company_zh || boothId,
+      domain: b?.domain || "",
+    });
   };
 
   const toggleVisited = (boothId) => {
+    const marking = !visitedIds.includes(boothId);
     setVisitedIds((prev) =>
       prev.includes(boothId) ? prev.filter((id) => id !== boothId) : [...prev, boothId]
     );
+    if (marking) {
+      const b = allBooths.find((x) => x.id === boothId);
+      window.VisitorTracker?.track("booth_visited", {
+        module: activeModule || "tour",
+        floor: b?.floor || floor,
+        lang,
+        target_id: b?.booth_no || boothId,
+        target_name: b?.display_name || b?.company_zh || boothId,
+        domain: b?.domain || "",
+      });
+    }
   };
 
   const updateBoothNote = (boothId, text) => {
@@ -206,6 +228,13 @@ function App() {
     setActiveModule(modId);
     // 自由探索下方功能列預設收合，讓民眾一進入直接看到完整平面圖；其餘模組展開對應面板
     setMobileSheetExpanded(modId ? modId !== "explore" : false);
+    window.VisitorTracker?.track(modId ? "module_enter" : "cover_return", {
+      module: modId || "cover",
+      floor,
+      lang,
+      target_id: modId || "cover",
+      target_name: modId || "cover",
+    });
     try {
       // 保留瀏覽器上一頁返回封面能力，同時維持乾淨網址（避免按 F5 重新整理時卡在內頁看不到封面）
       window.history.pushState({ module: modId || null }, "", window.location.pathname);
@@ -219,8 +248,17 @@ function App() {
     setSelectedBooth(booth);
     if (booth) {
       setMobileSheetExpanded(true);
-      // 若在論壇或觀展須知模組直接點了廠商攤位，仍留在目前模組並同步定位；
-      // 若在自由探索／主題導覽／AI媒合則直接顯示該模組對應該攤位的專屬內容
+      window.VisitorTracker?.track(
+        booth.item_type === "facility" ? "facility_locate" : "booth_view",
+        {
+          module: activeModule || "explore",
+          floor: booth.floor || floor,
+          lang,
+          target_id: booth.booth_no || booth.id,
+          target_name: booth.display_name || booth.company_zh || "",
+          domain: booth.domain || "",
+        }
+      );
     }
   };
 
@@ -231,6 +269,14 @@ function App() {
     const match = floorList.find(
       (b) => b.booth_no === targetLocation || b.display_name === targetLocation
     );
+    window.VisitorTracker?.track("event_locate", {
+      module: activeModule || "events",
+      floor: fl,
+      lang,
+      target_id: targetLocation,
+      target_name: match?.display_name || targetLocation,
+      domain: match?.domain || "",
+    });
     if (match) {
       setSelectedBooth(match);
       // 手機版定位場地時順手收合抽屜，讓民眾立刻看到上方發光的舞台位置！
@@ -243,6 +289,13 @@ function App() {
     setActiveRoute(routeObj);
     if (routeObj && routeObj.stops && routeObj.stops.length > 0) {
       setFloor(routeObj.stops[0].floor);
+      window.VisitorTracker?.track("route_select", {
+        module: "tour",
+        floor: routeObj.stops[0].floor,
+        lang,
+        target_id: routeObj.id,
+        target_name: routeObj.name_zh || routeObj.name_en,
+      });
       showToast(
         lang === "en"
           ? `Route active: ${routeObj.name_en}`
@@ -254,6 +307,17 @@ function App() {
   const handleSaveRouteToFavorites = (stops) => {
     const ids = (stops || []).map((s) => s.id);
     setFavorites((prev) => Array.from(new Set([...prev, ...ids])));
+    (stops || []).forEach((s) => {
+      window.VisitorTracker?.track("booth_favorite", {
+        module: "tour",
+        floor: s.floor || floor,
+        lang,
+        target_id: s.booth_no || s.id,
+        target_name: s.display_name || s.company_zh || "",
+        domain: s.domain || "",
+        extra: "via_route_batch",
+      });
+    });
     showToast(
       lang === "en"
         ? `Added ${ids.length} stops to My Plan!`
@@ -263,19 +327,19 @@ function App() {
 
   if (loading) {
     return (
-      <div className="h-screen flex flex-col items-center justify-center bg-slate-950 text-slate-300 gap-3">
-        <div className="w-9 h-9 rounded-full border-4 border-teal-500 border-t-transparent animate-spin"></div>
-        <div className="text-sm font-bold">載入 2027 智慧城市展導覽資料中...</div>
+      <div className="h-screen flex flex-col items-center justify-center bg-[#F1F5FA] text-slate-600 gap-3">
+        <div className="w-9 h-9 rounded-full border-4 border-[#46237F] border-t-transparent animate-spin"></div>
+        <div className="text-sm font-bold text-slate-700">載入 2027 智慧城市展導覽資料中...</div>
       </div>
     );
   }
 
   if (errorMsg || !data) {
     return (
-      <div className="h-screen flex items-center justify-center bg-slate-950 p-6">
-        <div className="max-w-md bg-slate-900 border border-rose-500/50 rounded-2xl p-5 text-center space-y-2">
-          <div className="text-rose-400 font-extrabold text-base">無法載入導覽資料</div>
-          <p className="text-xs text-slate-300">{errorMsg}</p>
+      <div className="h-screen flex items-center justify-center bg-[#F1F5FA] p-6">
+        <div className="max-w-md bg-white border border-rose-200 rounded-2xl p-6 text-center space-y-2 shadow-sm">
+          <div className="text-rose-600 font-extrabold text-base">無法載入導覽資料</div>
+          <p className="text-xs text-slate-600">{errorMsg}</p>
         </div>
       </div>
     );
@@ -375,9 +439,9 @@ function App() {
     );
   };
 
-  // ── 畫面 2：以互動平面圖為主軸 ＋ 電腦版右側欄 / 手機版下方升起抽屜 ─────────
+  // ── 畫面 2：以互動平面圖為主軸 ＋ 電腦版加寬右側欄 / 手機版下方升起抽屜（淺色專業版） ──
   return (
-    <div className="h-screen flex flex-col bg-slate-950 overflow-hidden relative app-workspace-enter">
+    <div className="h-screen flex flex-col bg-[#F1F5FA] text-slate-900 overflow-hidden relative app-workspace-enter">
       <window.TopNav
         lang={lang}
         floor={floor}
@@ -387,11 +451,28 @@ function App() {
         onFloorChange={(fl) => {
           setFloor(fl);
           setSelectedBooth(null);
+          window.VisitorTracker?.track("floor_switch", {
+            module: activeModule || "explore",
+            floor: fl,
+            lang,
+            target_id: fl,
+            target_name: fl,
+          });
         }}
-        onToggleLang={() => setLang((l) => (l === "zh" ? "en" : "zh"))}
+        onToggleLang={() => {
+          const nextL = lang === "zh" ? "en" : "zh";
+          setLang(nextL);
+          window.VisitorTracker?.track("lang_switch", {
+            module: activeModule || "explore",
+            floor,
+            lang: nextL,
+            target_id: nextL,
+            target_name: nextL === "en" ? "English" : "繁體中文",
+          });
+        }}
       />
 
-      {/* 主工作區：電腦版左右並排（左圖右欄）、手機版全幅地圖＋底部升起抽屜 */}
+      {/* 主工作區：電腦版左右並排（左圖右寬欄）、手機版全幅地圖＋底部升起抽屜 */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
         {/* 左側／背景主軸：乾淨的互動平面圖 */}
         <window.InteractiveMap
@@ -410,45 +491,45 @@ function App() {
           onSelectBooth={handleSelectBoothOnMap}
         />
 
-        {/* 網頁版：右側固定不透明側欄 (md 以上顯示) */}
-        <aside className="hidden md:flex md:flex-col w-[380px] lg:w-[410px] shrink-0 bg-[#0F172A] border-l border-slate-800 overflow-hidden z-20 shadow-2xl">
-          <div className="flex-1 overflow-y-auto p-4">{renderActivePanel()}</div>
+        {/* 網頁版：右側加寬白底側欄 (md: 440px / lg: 490px / xl: 530px) */}
+        <aside className="hidden md:flex md:flex-col w-[440px] lg:w-[490px] xl:w-[530px] shrink-0 bg-white border-l border-slate-200 overflow-hidden z-20 shadow-[-4px_0_20px_rgba(15,23,42,0.06)]">
+          <div className="flex-1 overflow-y-auto p-5">{renderActivePanel()}</div>
         </aside>
 
-        {/* 手機版：下方升起不透明抽屜 Bottom Sheet (md 以下顯示，純實底色清晰好讀、可自由收合看全圖) */}
+        {/* 手機版：下方升起淺色抽屜 Bottom Sheet */}
         <section
-          className={`md:hidden fixed inset-x-0 bottom-0 z-40 bg-[#0F172A] border-t-2 border-teal-500/70 rounded-t-2xl shadow-[0_-12px_36px_rgba(0,0,0,0.85)] flex flex-col transition-all duration-200 ${mobileSheetExpanded ? "h-[60vh]" : "h-[54px]"
+          className={`md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t-2 border-[#46237F]/70 rounded-t-2xl shadow-[0_-10px_30px_rgba(15,23,42,0.16)] flex flex-col transition-all duration-200 ${mobileSheetExpanded ? "h-[60vh]" : "h-[54px]"
             }`}
         >
-          {/* 抽屜把手列：實底深色、點擊即可順暢展開／收合 */}
+          {/* 抽屜把手列 */}
           <button
             onClick={() => setMobileSheetExpanded((v) => !v)}
-            className="w-full px-4 py-3 flex items-center justify-between bg-[#0B1224] border-b border-slate-800 rounded-t-2xl shrink-0"
+            className="w-full px-4 py-3 flex items-center justify-between bg-[#F8FAFC] border-b border-slate-200 rounded-t-2xl shrink-0"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-8 h-1 rounded-full bg-teal-400/70 inline-block shrink-0"></span>
-              <span className="text-xs font-extrabold text-white truncate">
+              <span className="w-8 h-1 rounded-full bg-[#46237F]/50 inline-block shrink-0"></span>
+              <span className="text-xs font-extrabold text-slate-900 truncate">
                 {moduleTitles[activeModule]}
                 {selectedBooth && activeModule === "explore"
                   ? ` • ${isEn ? selectedBooth.display_name_en : selectedBooth.display_name}`
                   : ""}
               </span>
             </div>
-            <span className="text-[11px] font-bold text-teal-300 shrink-0">
+            <span className="text-[11px] font-bold text-[#46237F] shrink-0">
               {mobileSheetExpanded ? (isEn ? "Collapse ▼" : "收合看地圖 ▼") : (isEn ? "Expand ▲" : "展開內容 ▲")}
             </span>
           </button>
 
-          {/* 抽屜主內容區（實底色 bg-[#0F172A] 確保絕不透底） */}
+          {/* 抽屜主內容區 */}
           {mobileSheetExpanded && (
-            <div className="flex-1 overflow-y-auto p-4 bg-[#0F172A]">{renderActivePanel()}</div>
+            <div className="flex-1 overflow-y-auto p-4 bg-white">{renderActivePanel()}</div>
           )}
         </section>
       </div>
 
       {/* 輕量浮動提示條 */}
       {toastMsg && (
-        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-full bg-slate-900/95 border border-teal-400/70 text-teal-200 text-xs font-extrabold shadow-xl">
+        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-full bg-[#2A1B4D] text-white text-xs font-bold shadow-lg border border-purple-300/40">
           {toastMsg}
         </div>
       )}

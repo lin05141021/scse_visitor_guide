@@ -152,16 +152,16 @@ window.InteractiveMap = function InteractiveMap({
       onTouchMove={(e) => e.touches.length === 1 && isDragging && handlePointerMove(e.touches[0].clientX, e.touches[0].clientY)}
       onTouchEnd={handlePointerEnd}
       onWheel={handleWheel}
-      className={`flex-1 relative overflow-hidden flex items-center justify-center select-none touch-none bg-slate-950 ${
+      className={`flex-1 relative overflow-hidden flex items-center justify-center select-none touch-none bg-[#EDF2F8] ${
         isDragging ? "cursor-grabbing" : "cursor-grab"
       }`}
     >
-      {/* 左上角極簡樓層浮動徽章 */}
-      <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-[11px] font-extrabold text-slate-200 pointer-events-none shadow">
+      {/* 左上角極簡樓層浮動徽章（淺色白卡） */}
+      <div className="absolute top-3 left-3 z-20 px-3 py-1 rounded-full bg-white/95 border border-slate-200 text-[11.5px] font-extrabold text-[#2A1B4D] pointer-events-none shadow-sm">
         🏢 {floor} {isEn ? "Hall Floorplan" : "展場平面圖"}
       </div>
 
-      {/* 統一比例尺 1260 x 891 底圖與互動攤位層（拖曳時即時跟手，點擊定位時平滑飛向 Spotlight！） */}
+      {/* 統一比例尺 1260 x 891 底圖與互動攤位層 */}
       <div
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
@@ -171,7 +171,7 @@ window.InteractiveMap = function InteractiveMap({
           maxWidth: "none",
           transition: isDragging ? "none" : "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)",
         }}
-        className="relative shadow-2xl rounded-xl overflow-hidden border border-slate-800 bg-white shrink-0"
+        className="relative shadow-[0_12px_36px_rgba(15,23,42,0.12)] rounded-xl overflow-hidden border border-slate-200 bg-white shrink-0"
       >
         <img
           src={mapImgSrc}
@@ -180,9 +180,9 @@ window.InteractiveMap = function InteractiveMap({
           className="w-full h-full object-contain pointer-events-none block"
         />
 
-        {/* Spotlight 柔和聚光暗幕：當有選中攤位時，底圖微微壓暗讓目標攤位像聚光燈般亮出 */}
+        {/* Spotlight 柔和聚光遮罩（淺色版輕量壓暗 22%，讓選中攤位清晰跳出又不陰暗） */}
         {selectedBoothId && (
-          <div className="absolute inset-0 bg-slate-950/40 pointer-events-none z-[25] transition-opacity duration-300" />
+          <div className="absolute inset-0 bg-slate-900/22 pointer-events-none z-[25] transition-opacity duration-300" />
         )}
 
         {(booths || [])
@@ -267,25 +267,25 @@ window.InteractiveMap = function InteractiveMap({
         })}
       </div>
 
-      {/* 右上角精簡縮放控制（手機版放右上，完全不會被下方升起的抽屜擋住！） */}
+      {/* 右上角精簡縮放控制（淺色白底圓角按鈕） */}
       <div className="absolute top-3 right-3 flex flex-col gap-1.5 z-20">
         <button
           onClick={() => setZoom((z) => Math.min(2.6, +(z + 0.25).toFixed(2)))}
-          className="w-8 h-8 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-white font-black text-sm shadow"
+          className="w-8 h-8 rounded-lg bg-white/95 hover:bg-slate-50 border border-slate-200 text-slate-800 font-black text-sm shadow-sm"
           title={isEn ? "Zoom In" : "放大"}
         >
           ＋
         </button>
         <button
           onClick={() => setZoom((z) => Math.max(0.25, +(z - 0.25).toFixed(2)))}
-          className="w-8 h-8 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-white font-black text-sm shadow"
+          className="w-8 h-8 rounded-lg bg-white/95 hover:bg-slate-50 border border-slate-200 text-slate-800 font-black text-sm shadow-sm"
           title={isEn ? "Zoom Out" : "縮小"}
         >
           －
         </button>
         <button
           onClick={fitToViewport}
-          className="w-8 h-8 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-sky-300 font-bold text-[10.5px] shadow"
+          className="w-8 h-8 rounded-lg bg-white/95 hover:bg-purple-50 border border-slate-200 text-[#46237F] font-extrabold text-[10.5px] shadow-sm"
           title={isEn ? "Fit Screen" : "全圖"}
         >
           {isEn ? "Fit" : "全圖"}

@@ -179,8 +179,8 @@ window.LandingCover = function LandingCover({ meta, lang, onToggleLang, onEnterM
     setOpeningMod(mod);
     setIsOpen(true);
 
-    // 階段 1 (0 ~ 820ms)：封面向左翻開、右半頁對齊書頁尺寸漸顯平面圖並稍作停頓
-    // 階段 2 (820 ~ 1540ms)：右半頁從精準位置順滑放大展開成全螢幕
+    // 階段 1 (0 ~ 680ms)：封面向左翻開、右半頁對齊書頁尺寸漸顯平面圖
+    // 階段 2 (680 ~ 1280ms)：右半頁順滑放大展開為淺色全螢幕畫布並淡出過場字卡
     const tZoomStart = setTimeout(() => {
       if (bookRef.current) {
         const rect = bookRef.current.getBoundingClientRect();
@@ -196,12 +196,12 @@ window.LandingCover = function LandingCover({ meta, lang, onToggleLang, onEnterM
           });
         });
       }
-    }, 820);
+    }, 680);
 
-    // 階段 3 (1540ms)：無縫切換進互動主畫面
+    // 階段 3 (1280ms)：無縫銜接進入淺色互動工作區
     const tEnter = setTimeout(() => {
       onEnterModule(mod.id);
-    }, 1540);
+    }, 1280);
 
     timersRef.current.push(tZoomStart, tEnter);
   };
@@ -226,9 +226,10 @@ window.LandingCover = function LandingCover({ meta, lang, onToggleLang, onEnterM
 
   return (
     <div className={`cover-shell ${zoomRect ? "is-zooming" : ""}`}>
-      {/* 頁首：維持左上官方 SCSE Logo ＋ 右上中英文切換 */}
-      <header className="w-full bg-white/90 backdrop-blur border-b border-sky-100 px-4 sm:px-6 py-2.5 shrink-0 sticky top-0 z-30 shadow-sm">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+      {/* 頁首：頂部 3px SCSE 主視覺漸層線 ＋ 官方 Logo ＋ 右上中英文切換 */}
+      <header className="w-full bg-white/95 backdrop-blur border-b border-slate-200 shrink-0 sticky top-0 z-30 shadow-xs">
+        <div className="h-[3px] w-full scse-top-brand-strip" aria-hidden="true"></div>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src="./assets/scse_logo.png"
@@ -236,7 +237,7 @@ window.LandingCover = function LandingCover({ meta, lang, onToggleLang, onEnterM
               className="h-8 sm:h-9 w-auto object-contain shrink-0"
             />
             <span className="hidden sm:inline-block h-5 w-px bg-slate-200" aria-hidden="true"></span>
-            <span className="hidden sm:inline text-xs font-extrabold text-teal-700 truncate">
+            <span className="hidden sm:inline text-xs font-extrabold text-[#46237F] truncate">
               {isEn ? "2027 Smart Interactive Visitor Guide" : "2027 互動平面圖與動態觀展導覽"}
             </span>
           </div>
@@ -244,7 +245,7 @@ window.LandingCover = function LandingCover({ meta, lang, onToggleLang, onEnterM
           <button
             type="button"
             onClick={onToggleLang}
-            className="px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow transition shrink-0"
+            className="px-3.5 py-1.5 rounded-full bg-[#46237F] hover:bg-[#361964] text-white text-xs font-extrabold shadow-xs transition shrink-0"
           >
             {isEn ? "切換中文" : "EN"}
           </button>

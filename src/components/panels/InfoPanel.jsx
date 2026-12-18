@@ -70,28 +70,29 @@ window.InfoPanel = function InfoPanel({ lang, floor, booths, onLocateFacility })
   ];
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="text-sm font-extrabold text-white">
-          ℹ️ {isEn ? "Visitor Essential Info" : "觀展須知與設施定位"}
+    <div className="space-y-5">
+      <div className="pb-3 border-b border-slate-100">
+        <h2 className="text-base font-extrabold text-[#2A1B4D]">
+          {isEn ? "Visitor Essential Info" : "觀展須知與設施定位"}
         </h2>
-        <p className="text-[11px] text-slate-400 mt-0.5">
-          {isEn ? "Tap a facility below to pinpoint it on the map." : "點擊下方場館設施，旁邊平面圖會直接高亮定位！"}
+        <p className="text-xs text-slate-500 mt-0.5">
+          {isEn ? "Tap a facility below to pinpoint it on the map." : "點擊下方場館設施，旁邊平面圖會直接高亮定位。"}
         </p>
       </div>
 
-      {/* 本樓層公共設施快速定位 */}
+      {/* 本樓層公共設施快速定位（去外框改淡底膠囊按鈕） */}
       {facilities.length > 0 && (
-        <div className="p-3 rounded-xl bg-slate-800/70 border border-slate-700 space-y-2">
-          <div className="text-[11px] font-extrabold text-amber-300">
-            📍 {isEn ? `${floor} Facility Locator` : `${floor} 館內設施快速定位`}
+        <div className="space-y-2">
+          <div className="text-xs font-extrabold text-[#46237F] flex items-center gap-2">
+            <span className="w-1 h-3.5 rounded-full bg-[#46237F] inline-block"></span>
+            <span>{isEn ? `${floor} Facility Locator` : `${floor} 館內設施快速定位`}</span>
           </div>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {facilities.map((fac) => (
               <button
                 key={fac.id}
                 onClick={() => onLocateFacility(fac)}
-                className="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 hover:border-amber-400/60 text-xs font-bold text-slate-200 text-left transition"
+                className="px-3 py-1.5 rounded-full bg-[#F3EEF9] hover:bg-[#46237F] text-[#46237F] hover:text-white text-xs font-bold transition"
               >
                 📍 {isEn ? fac.display_name_en : fac.display_name}
               </button>
@@ -100,21 +101,25 @@ window.InfoPanel = function InfoPanel({ lang, floor, booths, onLocateFacility })
         </div>
       )}
 
-      {/* 四大懶人包卡片 */}
-      <div className="space-y-2.5">
-        {cards.map((c) => (
-          <div key={c.title} className="p-3 rounded-xl bg-slate-800/50 border border-slate-800 space-y-1.5">
-            <div className="text-xs font-extrabold text-teal-300 flex items-center gap-1.5">
-              <span>{c.icon}</span>
-              <span>{c.title}</span>
+      {/* 無外框四大懶人包區塊（細水平分隔線＋主視覺強調色條） */}
+      <div className="divide-y divide-slate-100">
+        {cards.map((c, idx) => {
+          const barColors = ["#00A0DF", "#46237F", "#00B08B", "#C8267E"];
+          const titleColors = ["text-[#0277BD]", "text-[#46237F]", "text-[#00897B]", "text-[#C8267E]"];
+          return (
+            <div key={c.title} className="py-3.5 space-y-1.5">
+              <div className={`text-xs sm:text-sm font-extrabold flex items-center gap-2 ${titleColors[idx % 4]}`}>
+                <span className="w-1 h-3.5 rounded-full inline-block" style={{ backgroundColor: barColors[idx % 4] }}></span>
+                <span>{c.title}</span>
+              </div>
+              <ul className="space-y-1 text-xs text-slate-600 leading-relaxed list-disc pl-5">
+                {c.items.map((txt, i) => (
+                  <li key={i}>{txt}</li>
+                ))}
+              </ul>
             </div>
-            <ul className="space-y-1 text-[11.5px] text-slate-300 leading-relaxed list-disc pl-4">
-              {c.items.map((txt, i) => (
-                <li key={i}>{txt}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
