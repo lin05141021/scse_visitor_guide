@@ -66,7 +66,11 @@ function App() {
 
   // 手機版下方升起抽屜展開／收合狀態（自由探索預設收合，先看完整地圖）
   const [mobileSheetExpanded, setMobileSheetExpanded] = useState(false);
+  // AI 媒合專屬狀態：預設平面圖收合、側邊欄位放大為雙欄對話示意介面，點擊推薦廠商後才打開平面圖指引
+  const [matchMapOpen, setMatchMapOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
+  const [fromSource, setFromSource] = useState(""); // e.g. "ai_match"
+  const [showFromBanner, setShowFromBanner] = useState(false);
 
   useEffect(() => { try { localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(favorites)); } catch { } }, [favorites]);
   useEffect(() => { try { localStorage.setItem("scse2027_visitor_visited_v1", JSON.stringify(visitedIds)); } catch { } }, [visitedIds]);
@@ -74,7 +78,71 @@ function App() {
 
   const showToast = (msg) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg((cur) => (cur === msg ? "" : cur)), 2500);
+    setTimeout(() => setToastMsg((cur) => (cur === msg ? "" : cur)), 3200);
+  };
+
+  // 統一解析 URL 查詢參數（初始化與網址變更共用，嚴格白名單防 XSS／任意跳轉）
+  const applyInboundUrlParams = (jsonData, searchStr = window.location.search) => {
+    if (!jsonData?.booths) return;
+    const params = new URLSearchParams(searchStr);
+    const pLang = String(params.get("lang") || "").trim().toLowerCase();
+    const pFloor = String(params.get("floor") || "").trim().toUpperCase();
+    const pModule = String(params.get("tab") || params.get("module") || "").trim().toLowerCase();
+    const rawBooth = params.get("booth");
+    const safeBooth = window.VisitorHelpers?.sanitizeBoothParam
+      ? window.VisitorHelpers.sanitizeBoothParam(rawBooth)
+      : String(rawBooth || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    const pZone = String(params.get("zone") || "").trim();
+    const pFrom = String(params.get("from") || "").trim().toLowerCase();
+
+    const validModules = ["explore", "tour", "match", "events", "info"];
+    const targetMod = validModules.includes(pModule) ? pModule : "";
+
+    if (pLang === "en" || pLang === "zh") setLang(pLang);
+    if (pFloor === "1F" || pFloor === "4F") setFloor(pFloor);
+    if (pZone) setActiveDomain(pZone);
+
+    if (pFrom === "ai_match") {
+      setFromSource("ai_match");
+      setShowFromBanner(true);
+    }
+
+    if (targetMod) {
+      setActiveModule(targetMod);
+      setMobileSheetExpanded(targetMod !== "explore");
+    }
+
+    if (rawBooth && String(rawBooth).trim()) {
+      const all = [...(jsonData.booths["1F"] || []), ...(jsonData.booths["4F"] || [])];
+      let found = null;
+      if (safeBooth) {
+        if (pFloor === "1F" || pFloor === "4F") {
+          found = (jsonData.booths[pFloor] || []).find(
+            (b) => String(b.booth_no || "").trim().toUpperCase() === safeBooth
+          );
+        }
+        if (!found) {
+          found = all.find(
+            (b) => String(b.booth_no || "").trim().toUpperCase() === safeBooth
+          );
+        }
+      }
+      const nextMod = targetMod || "explore";
+      setActiveModule(nextMod);
+      if (found) {
+        setFloor(found.floor === "4F" ? "4F" : "1F");
+        setSelectedBooth(found);
+        setMobileSheetExpanded(true);
+      } else {
+        setSelectedBooth(null);
+        setMobileSheetExpanded(false);
+        showToast(
+          pLang === "en"
+            ? "Booth not found; switched to the interactive floorplan."
+            : "查無此攤位，已為您切換至平面圖"
+        );
+      }
+    }
   };
 
   // 載入公開資料並處理 QR Code 網址參數直達
@@ -115,34 +183,7 @@ function App() {
         if (!cancelled) {
           setData(json);
           setLoading(false);
-
-          const params = new URLSearchParams(window.location.search);
-          const pLang = params.get("lang");
-          const pFloor = params.get("floor");
-          const pModule = params.get("module") || params.get("tab");
-          const pBooth = params.get("booth");
-          const pZone = params.get("zone");
-
-          if (pLang === "en") setLang("en");
-          if (pFloor === "1F" || pFloor === "4F") setFloor(pFloor);
-          if (pZone) setActiveDomain(pZone);
-
-          if (pModule && ["explore", "tour", "match", "events", "info"].includes(pModule)) {
-            setActiveModule(pModule);
-            setMobileSheetExpanded(pModule !== "explore");
-          }
-
-          if (pBooth) {
-            const all = [...(json.booths["1F"] || []), ...(json.booths["4F"] || [])];
-            const found = all.find(
-              (b) => b.booth_no === pBooth || b.display_name === pBooth || b.id === pBooth
-            );
-            if (found) {
-              setFloor(found.floor);
-              setSelectedBooth(found);
-              setActiveModule(pModule && ["explore", "tour", "match", "events", "info"].includes(pModule) ? pModule : "explore");
-            }
-          }
+          applyInboundUrlParams(json, window.location.search);
         }
       } catch (err) {
         if (!cancelled) {
@@ -207,25 +248,36 @@ function App() {
     setNotesByBooth((prev) => ({ ...prev, [boothId]: text }));
   };
 
-  // 監聽瀏覽器「上一頁／下一頁」，確保返回封面時正常闔上書本
+  // 監聽瀏覽器「上一頁／下一頁」與網址參數變更，支援回跳定位與返回封面
   useEffect(() => {
-    const onPopState = (ev) => {
-      const stateMod = ev?.state?.module;
+    const onUrlChange = (ev) => {
       const params = new URLSearchParams(window.location.search);
-      const pMod = stateMod !== undefined ? stateMod : (params.get("module") || params.get("tab"));
-      if (pMod && ["explore", "tour", "match", "events", "info"].includes(pMod)) {
-        setActiveModule(pMod);
-        setMobileSheetExpanded(pMod !== "explore");
+      if (params.get("booth") || params.get("from") || params.get("tab") || params.get("module")) {
+        if (data) applyInboundUrlParams(data, window.location.search);
+        return;
+      }
+      const stateMod = ev?.state?.module;
+      if (stateMod && ["explore", "tour", "match", "events", "info"].includes(stateMod)) {
+        setActiveModule(stateMod);
+        setMobileSheetExpanded(stateMod !== "explore");
       } else {
         setActiveModule(null);
       }
     };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+    window.addEventListener("popstate", onUrlChange);
+    window.addEventListener("hashchange", onUrlChange);
+    return () => {
+      window.removeEventListener("popstate", onUrlChange);
+      window.removeEventListener("hashchange", onUrlChange);
+    };
+  }, [data]);
 
   const handleEnterModule = (modId) => {
     setActiveModule(modId);
+    // 進入 AI 媒合時預設收合平面圖、放大雙欄對話視窗；點推薦廠商才展開平面圖指引
+    if (modId === "match") {
+      setMatchMapOpen(false);
+    }
     // 自由探索下方功能列預設收合，讓民眾一進入直接看到完整平面圖；其餘模組展開對應面板
     setMobileSheetExpanded(modId ? modId !== "explore" : false);
     window.VisitorTracker?.track(modId ? "module_enter" : "cover_return", {
@@ -366,6 +418,24 @@ function App() {
     info: isEn ? "ℹ️ Visitor Info" : "ℹ️ 觀展須知",
   };
 
+  const handleOpenBoothFromMatch = (booth) => {
+    if (!booth) return;
+    setMatchMapOpen(true);
+    if (booth.floor && booth.floor !== floor) {
+      setFloor(booth.floor);
+    }
+    setSelectedBooth(booth);
+    // 手機版點擊推薦廠商後自動收合底部抽屜，讓使用者立刻看到高亮的平面圖攤位位置
+    if (window.innerWidth < 768) {
+      setMobileSheetExpanded(false);
+    }
+    showToast(
+      lang === "en"
+        ? `📍 Floorplan guide opened: ${booth.floor} ${booth.booth_no}`
+        : `📍 已開啟平面圖指引：${booth.floor} ${booth.booth_no} ${booth.display_name || ""}`
+    );
+  };
+
   const renderActivePanel = () => {
     if (activeModule === "explore") {
       return (
@@ -410,9 +480,20 @@ function App() {
       return (
         <window.MatchmakingPanel
           lang={lang}
+          floor={floor}
           selectedBooth={selectedBooth}
+          allBooths={allBooths}
           booths={currentFloorBooths}
-          onSelectBooth={handleSelectBoothOnMap}
+          mapOpen={matchMapOpen}
+          onToggleMapOpen={(open) => {
+            setMatchMapOpen(open);
+            if (window.innerWidth < 768) {
+              setMobileSheetExpanded(!open);
+            }
+          }}
+          onOpenBoothOnMap={handleOpenBoothFromMatch}
+          externalMatchBaseUrl={data?.meta?.external_ai_match_url || ""}
+          guideBaseUrl={data?.meta?.guide_base_url || "https://lin05141021.github.io/scse_visitor_guide/"}
         />
       );
     }
@@ -472,60 +553,127 @@ function App() {
         }}
       />
 
-      {/* 主工作區：電腦版左右並排（左圖右寬欄）、手機版全幅地圖＋底部升起抽屜 */}
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
-        {/* 左側／背景主軸：乾淨的互動平面圖 */}
-        <window.InteractiveMap
-          floor={floor}
-          lang={lang}
-          activeModule={activeModule}
-          booths={currentFloorBooths}
-          events={data.events}
-          activeDomain={activeDomain}
-          activeRoute={activeRoute}
-          selectedBoothId={selectedBooth?.id || null}
-          mobileSheetExpanded={mobileSheetExpanded}
-          searchQuery={searchQuery}
-          favorites={favorites}
-          visitedIds={visitedIds}
-          onSelectBooth={handleSelectBoothOnMap}
-        />
-
-        {/* 網頁版：右側加寬白底側欄 (md: 440px / lg: 490px / xl: 530px) */}
-        <aside className="hidden md:flex md:flex-col w-[440px] lg:w-[490px] xl:w-[530px] shrink-0 bg-white border-l border-slate-200 overflow-hidden z-20 shadow-[-4px_0_20px_rgba(15,23,42,0.06)]">
-          <div className="flex-1 overflow-y-auto p-5">{renderActivePanel()}</div>
-        </aside>
-
-        {/* 手機版：下方升起淺色抽屜 Bottom Sheet */}
-        <section
-          className={`md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t-2 border-[#46237F]/70 rounded-t-2xl shadow-[0_-10px_30px_rgba(15,23,42,0.16)] flex flex-col transition-all duration-200 ${mobileSheetExpanded ? "h-[60vh]" : "h-[54px]"
-            }`}
-        >
-          {/* 抽屜把手列 */}
-          <button
-            onClick={() => setMobileSheetExpanded((v) => !v)}
-            className="w-full px-4 py-3 flex items-center justify-between bg-[#F8FAFC] border-b border-slate-200 rounded-t-2xl shrink-0"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-8 h-1 rounded-full bg-[#46237F]/50 inline-block shrink-0"></span>
-              <span className="text-xs font-extrabold text-slate-900 truncate">
-                {moduleTitles[activeModule]}
-                {selectedBooth && activeModule === "explore"
-                  ? ` • ${isEn ? selectedBooth.display_name_en : selectedBooth.display_name}`
-                  : ""}
-              </span>
-            </div>
-            <span className="text-[11px] font-bold text-[#46237F] shrink-0">
-              {mobileSheetExpanded ? (isEn ? "Collapse ▼" : "收合看地圖 ▼") : (isEn ? "Expand ▲" : "展開內容 ▲")}
+      {/* 來自外部 AI 媒合頁（from=ai_match）時的輕量返回提示列 */}
+      {fromSource === "ai_match" && showFromBanner && (() => {
+        const backMatchHref = window.VisitorHelpers?.buildExternalMatchUrl({
+          baseUrl: data?.meta?.external_ai_match_url || "",
+          floor: selectedBooth?.floor || floor,
+          boothNo: selectedBooth?.item_type === "exhibitor" ? (selectedBooth.booth_no || "") : "",
+          lang,
+          returnUrl: data?.meta?.guide_base_url || "https://lin05141021.github.io/scse_visitor_guide/",
+        });
+        return (
+          <div className="px-4 py-1.5 bg-[#E6F7F3] border-b border-[#00B08B]/25 text-[#065F46] text-xs flex items-center justify-between gap-2 shrink-0">
+            <span className="font-semibold truncate">
+              {isEn
+                ? "Viewing floorplan location from External AI Matchmaking"
+                : "您正從外部「AI 商機媒合」查看平面圖攤位定位"}
             </span>
-          </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {backMatchHref && (
+                <a
+                  href={backMatchHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-0.5 rounded-full bg-[#00B08B] hover:bg-[#008F71] text-white font-bold text-[11px] transition"
+                >
+                  {isEn ? "Back to AI Match ↗" : "返回 AI 商機媒合 ↗"}
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowFromBanner(false)}
+                className="text-emerald-800/70 hover:text-emerald-950 font-bold px-1"
+                aria-label="關閉提示"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
-          {/* 抽屜主內容區 */}
-          {mobileSheetExpanded && (
-            <div className="flex-1 overflow-y-auto p-4 bg-white">{renderActivePanel()}</div>
-          )}
-        </section>
-      </div>
+      {/* 主工作區：AI 媒合預設收合平面圖、展開全幅雙欄對話；點擊推薦廠商後展開平面圖指引 */}
+      {(() => {
+        const isMatchFullPane = activeModule === "match" && !matchMapOpen;
+        return (
+          <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+            {/* 左側／背景主軸：互動平面圖（AI 媒合未點廠商前於桌機版收合） */}
+            {!isMatchFullPane && (
+              <window.InteractiveMap
+                floor={floor}
+                lang={lang}
+                activeModule={activeModule}
+                booths={currentFloorBooths}
+                events={data.events}
+                activeDomain={activeDomain}
+                activeRoute={activeRoute}
+                selectedBoothId={selectedBooth?.id || null}
+                mobileSheetExpanded={mobileSheetExpanded}
+                searchQuery={searchQuery}
+                favorites={favorites}
+                visitedIds={visitedIds}
+                onSelectBooth={handleSelectBoothOnMap}
+              />
+            )}
+
+            {/* 網頁版：一般模組為加寬右側欄；AI 媒合收合地圖時放大為全幅雙欄工作區 */}
+            <aside
+              className={
+                isMatchFullPane
+                  ? "hidden md:flex md:flex-col flex-1 w-full bg-[#F5F7FA] overflow-hidden z-20"
+                  : "hidden md:flex md:flex-col w-[440px] lg:w-[490px] xl:w-[530px] shrink-0 bg-white border-l border-slate-200 overflow-hidden z-20 shadow-[-4px_0_20px_rgba(15,23,42,0.06)]"
+              }
+            >
+              <div className={`flex-1 overflow-y-auto ${isMatchFullPane ? "p-5 lg:p-6" : "p-5"}`}>
+                {renderActivePanel()}
+              </div>
+            </aside>
+
+            {/* 手機版：下方升起抽屜（AI 媒合預設幾乎滿版，點擊推薦廠商後自動收合顯示平面圖） */}
+            <section
+              className={`md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t-2 border-[#46237F]/70 rounded-t-2xl shadow-[0_-10px_30px_rgba(15,23,42,0.16)] flex flex-col transition-all duration-200 ${
+                mobileSheetExpanded
+                  ? (isMatchFullPane ? "h-[calc(100dvh-56px)] rounded-t-none border-t-0" : "h-[60vh]")
+                  : "h-[54px]"
+              }`}
+            >
+              {/* 抽屜把手列 */}
+              <button
+                onClick={() => {
+                  if (isMatchFullPane && mobileSheetExpanded) {
+                    setMatchMapOpen(true);
+                    setMobileSheetExpanded(false);
+                  } else {
+                    setMobileSheetExpanded((v) => !v);
+                  }
+                }}
+                className="w-full px-4 py-3 flex items-center justify-between bg-[#F8FAFC] border-b border-slate-200 rounded-t-2xl shrink-0"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-8 h-1 rounded-full bg-[#46237F]/50 inline-block shrink-0"></span>
+                  <span className="text-xs font-extrabold text-slate-900 truncate">
+                    {moduleTitles[activeModule]}
+                    {selectedBooth && (activeModule === "explore" || activeModule === "match")
+                      ? ` • ${isEn ? selectedBooth.display_name_en : selectedBooth.display_name}`
+                      : ""}
+                  </span>
+                </div>
+                <span className="text-[11px] font-bold text-[#46237F] shrink-0">
+                  {mobileSheetExpanded ? (isEn ? "Collapse ▼" : "收合看地圖 ▼") : (isEn ? "Expand ▲" : "展開內容 ▲")}
+                </span>
+              </button>
+
+              {/* 抽屜主內容區 */}
+              {mobileSheetExpanded && (
+                <div className={`flex-1 overflow-y-auto p-4 ${isMatchFullPane ? "bg-[#F5F7FA]" : "bg-white"}`}>
+                  {renderActivePanel()}
+                </div>
+              )}
+            </section>
+          </div>
+        );
+      })()}
 
       {/* 輕量浮動提示條 */}
       {toastMsg && (

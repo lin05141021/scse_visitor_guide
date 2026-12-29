@@ -8,6 +8,8 @@
     "is_demo_layout": true,
     "events_sheet_csv_url": "",
     "external_3d_tour_url": "",
+    "external_ai_match_url": "https://smartcity.org.tw/",
+    "guide_base_url": "https://lin05141021.github.io/scse_visitor_guide/",
     "canvas_w": 1260,
     "canvas_h": 891
   },

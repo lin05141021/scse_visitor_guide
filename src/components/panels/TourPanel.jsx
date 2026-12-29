@@ -21,7 +21,8 @@ window.TourPanel = function TourPanel({
 }) {
   const { useState } = React;
   const [subTab, setSubTab] = useState("routes"); // "routes" | "plan"
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState("idle"); // "idle" | "copied" | "fallback"
+  const [showSharePreview, setShowSharePreview] = useState(false);
   const isEn = lang === "en";
 
   const planBooths = (allBooths || []).filter(
@@ -31,34 +32,36 @@ window.TourPanel = function TourPanel({
       Boolean((notesByBooth?.[b.id] || "").trim())
   );
   const visitedCount = planBooths.filter((b) => (visitedIds || []).includes(b.id)).length;
-
-  const handleCopyForLine = async () => {
-    const text = window.VisitorHelpers?.formatVisitSummaryForLine(
+  const shareSummaryText =
+    window.VisitorHelpers?.formatVisitSummaryForLine(
       planBooths,
       visitedIds || [],
       notesByBooth || {},
       lang
-    );
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
+    ) || "";
+  const lineDirectShareUrl =
+    window.VisitorHelpers?.buildLineShareTextUrl(shareSummaryText) || "";
+
+  const handleCopyForLine = async () => {
+    if (!shareSummaryText) return;
+    const ok = window.VisitorHelpers?.copyTextReliably
+      ? await window.VisitorHelpers.copyTextReliably(shareSummaryText)
+      : false;
+    if (ok) {
+      setCopyState("copied");
+      setTimeout(() => setCopyState("idle"), 2600);
+    } else {
+      // 若裝置／內嵌瀏覽器封鎖剪貼簿，自動展開完整文字框讓使用者一眼確認並手動全選複製，絕不誤報成功
+      setCopyState("fallback");
+      setShowSharePreview(true);
     }
-    setCopied(true);
     window.VisitorTracker?.track("plan_copy_line", {
       module: "tour",
       lang,
       target_id: "plan_" + planBooths.length,
       target_name: "LINE清單複製",
-      extra: "count=" + planBooths.length,
+      extra: `count=${planBooths.length}&ok=${ok ? 1 : 0}`,
     });
-    setTimeout(() => setCopied(false), 2400);
   };
 
   return (
@@ -267,18 +270,67 @@ window.TourPanel = function TourPanel({
                 })}
               </div>
 
-              <button
-                onClick={handleCopyForLine}
-                className={`w-full py-2.5 rounded-full font-extrabold text-xs shadow-sm transition ${
-                  copied
-                    ? "bg-[#00B08B] text-white"
-                    : "bg-[#46237F] hover:bg-[#361964] text-white"
-                }`}
-              >
-                {copied
-                  ? isEn ? "✅ Copied! Paste to LINE" : "✅ 已複製完成！可直接貼到 LINE 分享"
-                  : isEn ? "📋 Copy Visit Plan & Notes" : "📋 一鍵複製待逛清單與筆記（傳 LINE）"}
-              </button>
+              <div className="space-y-2 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {lineDirectShareUrl && (
+                    <a
+                      href={lineDirectShareUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => window.VisitorTracker?.track("plan_share_line_direct", {
+                        module: "tour",
+                        lang,
+                        target_id: "plan_" + planBooths.length,
+                        target_name: "LINE直接傳送紀錄文字",
+                      })}
+                      className="inline-flex items-center justify-center py-2.5 px-3 rounded-full bg-[#06C755] hover:bg-[#05B34C] text-white font-extrabold text-xs shadow-sm transition"
+                    >
+                      💬 {isEn ? "Send Notes to LINE" : "直接傳送紀錄文字到 LINE"}
+                    </a>
+                  )}
+                  <button
+                    onClick={handleCopyForLine}
+                    className={`py-2.5 px-3 rounded-full font-extrabold text-xs shadow-sm transition ${
+                      copyState === "copied"
+                        ? "bg-[#00B08B] text-white"
+                        : "bg-[#46237F] hover:bg-[#361964] text-white"
+                    }`}
+                  >
+                    {copyState === "copied"
+                      ? isEn ? "✅ Copied Notes!" : "✅ 已複製紀錄文字！"
+                      : isEn ? "📋 Copy Visit Notes" : "📋 複製紀錄文字"}
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
+                  <span>
+                    {copyState === "fallback"
+                      ? isEn
+                        ? "Browser blocked auto-copy. Please copy from box below:"
+                        : "此瀏覽器限制自動複製，請點下方文字框全選複製："
+                      : isEn
+                        ? "Shares your saved booths & notes as text (not page URL)."
+                        : "會分享您儲存的攤位清單與筆記純文字（不會貼成網址）。"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowSharePreview((v) => !v)}
+                    className="font-bold text-[#46237F] hover:underline shrink-0 ml-2"
+                  >
+                    {showSharePreview ? (isEn ? "Hide" : "收合預覽") : (isEn ? "Preview" : "預覽文字")}
+                  </button>
+                </div>
+
+                {showSharePreview && (
+                  <textarea
+                    readOnly
+                    rows={Math.min(10, Math.max(4, planBooths.length * 2 + 3))}
+                    value={shareSummaryText}
+                    onFocus={(e) => e.target.select()}
+                    className="w-full p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 text-[11.5px] leading-relaxed text-slate-800 font-mono focus:outline-none focus:border-[#46237F]"
+                  />
+                )}
+              </div>
             </>
           )}
         </div>
