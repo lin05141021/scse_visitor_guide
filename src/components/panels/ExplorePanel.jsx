@@ -39,7 +39,7 @@ window.ExplorePanel = function ExplorePanel({
       .slice(0, 3);
 
     return (
-      <div key={`detail-${selectedBooth.id}`} className="space-y-5 vg-detail-enter">
+      <div className="space-y-5">
         {/* 返回列表小按鈕 */}
         <button
           onClick={() => onSelectBooth(null)}
@@ -191,15 +191,7 @@ window.ExplorePanel = function ExplorePanel({
   }
 
   // ── 狀態 B：尚未點選攤位 → 無外框簡潔搜尋、領域篩選與該樓層參展商清單 ──
-  const exhibitorsOnly = (booths || [])
-    .filter((b) => b.item_type === "exhibitor")
-    .slice()
-    .sort((a, b) => {
-      const ha = a.has_guidebook_copy ? 0 : 1;
-      const hb = b.has_guidebook_copy ? 0 : 1;
-      if (ha !== hb) return ha - hb;
-      return (b.booth_count || 0) - (a.booth_count || 0);
-    });
+  const exhibitorsOnly = (booths || []).filter((b) => b.item_type === "exhibitor");
   const floorDomains = Array.from(new Set(exhibitorsOnly.map((b) => b.domain)));
   const q = (searchQuery || "").trim().toLowerCase();
   const filteredBooths = exhibitorsOnly.filter((b) => {
@@ -212,7 +204,7 @@ window.ExplorePanel = function ExplorePanel({
   });
 
   return (
-    <div key={`dir-${floor}`} className="space-y-4 vg-list-enter">
+    <div className="space-y-4">
       <div className="pb-3 border-b border-slate-100">
         <h2 className="text-base font-extrabold text-[#2A1B4D]">
           {isEn ? `Free Explore (${floor})` : `自由探索（${floor} 展館）`}
@@ -310,14 +302,6 @@ window.ExplorePanel = function ExplorePanel({
                   <span className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#46237F] truncate transition">
                     {isEn ? b.display_name_en : b.display_name}
                   </span>
-                  {b.has_guidebook_copy && (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E6F7F3] text-[#00897B] shrink-0">
-                      {isEn ? "Profile" : "手冊簡介"}
-                    </span>
-                  )}
-                  {b.video_url && (
-                    <span className="text-[11px] shrink-0" title={isEn ? "Includes video" : "含展示影片"}>🎬</span>
-                  )}
                 </div>
                 <div className="text-[11.5px] text-slate-500 truncate mt-0.5">
                   {isEn ? b.company_en : b.company_zh}

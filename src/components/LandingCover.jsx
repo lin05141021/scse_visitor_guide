@@ -179,8 +179,8 @@ window.LandingCover = function LandingCover({ meta, lang, onToggleLang, onEnterM
     setOpeningMod(mod);
     setIsOpen(true);
 
-    // 階段 1 (0 ~ 600ms)：封面向左立體翻開、右半頁對齊書頁尺寸漸顯平面圖
-    // 階段 2 (600 ~ 1140ms)：右半頁順滑放大展開為全幅平面圖畫布並淡出過場字卡
+    // 階段 1 (0 ~ 680ms)：封面向左翻開、右半頁對齊書頁尺寸漸顯平面圖
+    // 階段 2 (680 ~ 1280ms)：右半頁順滑放大展開為淺色全螢幕畫布並淡出過場字卡
     const tZoomStart = setTimeout(() => {
       if (bookRef.current) {
         const rect = bookRef.current.getBoundingClientRect();
@@ -196,12 +196,12 @@ window.LandingCover = function LandingCover({ meta, lang, onToggleLang, onEnterM
           });
         });
       }
-    }, 600);
+    }, 680);
 
-    // 階段 3 (1140ms)：無縫交棒給工作區（先以全幅大平面圖接住，再優雅漸縮平面圖並自右側滑出側欄）
+    // 階段 3 (1280ms)：無縫銜接進入淺色互動工作區
     const tEnter = setTimeout(() => {
-      onEnterModule(mod.id, { fromCover: true });
-    }, 1140);
+      onEnterModule(mod.id);
+    }, 1280);
 
     timersRef.current.push(tZoomStart, tEnter);
   };
@@ -291,7 +291,7 @@ window.LandingCover = function LandingCover({ meta, lang, onToggleLang, onEnterM
 
                 <div className="book__inside-mapframe">
                   <img
-                    src="./assets/clean_base_1F.png"
+                    src="./assets/floorplan_1F_2027_cover.png"
                     alt=""
                     className="book__inside-mapimg"
                   />
@@ -391,7 +391,7 @@ window.LandingCover = function LandingCover({ meta, lang, onToggleLang, onEnterM
 
           <div className="book-zoom-portal__mapwrap">
             <img
-              src="./assets/clean_base_1F.png"
+              src="./assets/floorplan_1F_2027_cover.png"
               alt=""
               className="book-zoom-portal__mapimg"
             />

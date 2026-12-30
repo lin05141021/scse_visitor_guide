@@ -272,15 +272,15 @@
   padding: 14px 12px 12px 18px;
   will-change: top, left, width, height, opacity;
   transition:
-    top 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-    left 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 0.48s ease,
-    padding 0.48s ease,
-    background-color 0.44s ease,
-    border-color 0.4s ease,
-    box-shadow 0.44s ease;
+    top 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.54s ease,
+    padding 0.54s ease,
+    background-color 0.5s ease,
+    border-color 0.45s ease,
+    box-shadow 0.5s ease;
 }
 
 .book-zoom-portal.is-expanded {
@@ -291,14 +291,8 @@
   border-radius: 0 !important;
   border-color: transparent !important;
   box-shadow: none !important;
-  padding: 64px 20px 20px 20px !important;
+  padding: 58px 24px 24px 24px !important;
   background: #edf2f8 !important;
-}
-
-@media (max-width: 767px) {
-  .book-zoom-portal.is-expanded {
-    padding: 58px 12px 66px 12px !important;
-  }
 }
 
 .book-zoom-portal__head {
@@ -307,15 +301,12 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
-  transition: opacity 0.28s ease, transform 0.28s ease, max-height 0.36s ease, margin-bottom 0.36s ease;
-  max-height: 36px;
+  transition: opacity 0.32s ease, transform 0.32s ease;
 }
 
 .book-zoom-portal.is-expanded .book-zoom-portal__head {
   opacity: 0;
-  transform: translateY(-8px);
-  max-height: 0;
-  margin-bottom: 0;
+  transform: translateY(-6px);
 }
 
 .book-zoom-portal__mapwrap {
@@ -330,32 +321,28 @@
   justify-content: center;
   padding: 6px;
   overflow: hidden;
-  transition: background-color 0.42s ease, border-color 0.42s ease, border-radius 0.42s ease, box-shadow 0.42s ease, padding 0.42s ease;
+  transition: background-color 0.45s ease, border-color 0.45s ease, border-radius 0.45s ease, box-shadow 0.45s ease, padding 0.45s ease;
 }
 
 .book-zoom-portal.is-expanded .book-zoom-portal__mapwrap {
-  background: #edf2f8;
-  border-color: transparent;
+  background: #ffffff;
+  border-color: #e2e8f0;
   border-radius: 12px;
-  box-shadow: none;
-  padding: 0;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.1);
+  padding: 12px;
 }
 
 .book-zoom-portal__mapimg {
   width: 100%;
   height: 100%;
-  max-width: 1260px;
-  max-height: 891px;
   object-fit: contain;
   display: block;
-  border-radius: 12px;
-  transition: opacity 0.38s ease, transform 0.54s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.44s ease;
+  transition: opacity 0.42s ease, transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .book-zoom-portal.is-expanded .book-zoom-portal__mapimg {
   opacity: 1;
-  transform: scale(1);
-  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
+  transform: scale(1.01);
 }
 
 .book-zoom-portal__foot {
@@ -364,19 +351,12 @@
   border: 1px solid #dce6f1;
   border-radius: 8px;
   padding: 8px 10px;
-  max-height: 84px;
-  overflow: hidden;
-  transition: opacity 0.26s ease, transform 0.28s ease, max-height 0.36s ease, margin-top 0.36s ease, padding 0.36s ease;
+  transition: opacity 0.3s ease, transform 0.32s ease;
 }
 
 .book-zoom-portal.is-expanded .book-zoom-portal__foot {
   opacity: 0;
   transform: translateY(10px);
-  max-height: 0;
-  margin-top: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  border-color: transparent;
 }
 
 .book-zoom-portal.is-expanded .book__inside-title {
@@ -387,50 +367,21 @@
   color: #475569;
 }
 
-/* ==================== 封面返回 / 工作區進離場精雕轉場 ==================== */
-@keyframes coverStageArrive {
-  from {
-    opacity: 0;
-    transform: scale(0.975) translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.cover-shell {
-  animation: coverStageArrive 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
+/* 進入正式互動工作區時的無縫輕量淡入 */
 @keyframes workspaceFadeIn {
   from {
     opacity: 0;
+    transform: scale(0.994);
   }
+
   to {
     opacity: 1;
+    transform: scale(1);
   }
 }
 
 .app-workspace-enter {
-  animation: workspaceFadeIn 0.26s ease-out both;
-  transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.app-workspace-enter.is-exiting-to-cover {
-  opacity: 0;
-  transform: scale(0.978);
-  pointer-events: none;
-}
-
-/* 剛從封面展開進入工作區時：TopNav 自頂部順滑降下 */
-.vg-topnav-wrap {
-  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
-}
-
-.vg-topnav-wrap.is-pre-enter {
-  transform: translateY(-100%);
-  opacity: 0;
+  animation: workspaceFadeIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* 可翻開的 3D 封面 */
@@ -818,562 +769,6 @@
   }
 }
 
-/* ==================== AI 媒合「左平面圖收合 ↔ 右媒合雙欄展開」左右轉場系統 ==================== */
-.vg-workspace {
-  flex: 1 1 0%;
-  display: flex;
-  flex-direction: row;
-  overflow: hidden;
-  position: relative;
-  min-height: 0;
-}
-
-/* 左側：互動平面圖容器（永遠掛載，隨右側欄展開自然漸縮或向左滑順收合） */
-.vg-map-pane {
-  position: relative;
-  display: flex;
-  flex: 1 1 0%;
-  min-width: 0;
-  height: 100%;
-  opacity: 1;
-  transform: translateX(0);
-  transition:
-    flex-grow 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-    flex-basis 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-    max-width 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.36s ease,
-    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
-  overflow: hidden;
-}
-
-@media (min-width: 768px) {
-  .vg-map-pane.is-collapsed {
-    flex: 0 0 0px;
-    max-width: 0px;
-    opacity: 0;
-    transform: translateX(-40px);
-    pointer-events: none;
-  }
-}
-
-/* 最左側收合停靠條：平面圖收進左側時，在最左邊顯示可點擊展開的直式把手 */
-.vg-map-rail {
-  display: none;
-}
-
-@media (min-width: 768px) {
-  .vg-map-rail {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    flex: 0 0 0px;
-    width: 0px;
-    padding: 0;
-    opacity: 0;
-    overflow: hidden;
-    pointer-events: none;
-    background: linear-gradient(180deg, #ffffff 0%, #f1f5fa 100%);
-    border-right: 0 solid #e2e8f0;
-    color: #2a1b4d;
-    cursor: pointer;
-    z-index: 25;
-    transition:
-      flex-basis 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-      width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.3s ease,
-      background-color 0.2s ease,
-      color 0.2s ease;
-  }
-
-  .vg-map-rail.is-visible {
-    flex: 0 0 46px;
-    width: 46px;
-    padding: 16px 4px;
-    opacity: 1;
-    pointer-events: auto;
-    border-right: 1px solid #cbd5e1;
-    box-shadow: 4px 0 18px rgba(15, 23, 42, 0.06);
-  }
-
-  .vg-map-rail:hover {
-    background: #eef2ff;
-    color: #46237f;
-  }
-}
-
-.vg-map-rail__label {
-  writing-mode: vertical-rl;
-  text-orientation: upright;
-  font-size: 12.5px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  white-space: nowrap;
-}
-
-.vg-map-rail__arrow {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: #46237f;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 900;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease;
-}
-
-.vg-map-rail:hover .vg-map-rail__arrow {
-  transform: translateX(2px);
-}
-
-/* 右側：模組側欄（翻開書頁進入時由 0px 從右平滑展開；AI 媒合收合地圖時向左平滑展開佔滿） */
-.vg-side-pane {
-  display: none;
-}
-
-@media (min-width: 768px) {
-  .vg-side-pane {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    flex: 0 0 440px;
-    width: 440px;
-    min-width: 0;
-    background: #ffffff;
-    border-left: 1px solid #e2e8f0;
-    z-index: 20;
-    opacity: 1;
-    transform: translateX(0);
-    box-shadow: -6px 0 24px rgba(15, 23, 42, 0.06);
-    transition:
-      flex-grow 0.58s cubic-bezier(0.22, 1, 0.36, 1),
-      flex-basis 0.58s cubic-bezier(0.22, 1, 0.36, 1),
-      width 0.58s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.42s ease,
-      background-color 0.38s ease,
-      box-shadow 0.42s ease;
-  }
-
-  /* 剛從封面翻開進入內頁的第一拍：先讓全幅平面圖進場，右側欄藏在右緣外待展開 */
-  .vg-side-pane.is-entering-collapsed {
-    flex: 0 0 0px !important;
-    width: 0px !important;
-    border-left-color: transparent;
-    box-shadow: none;
-    opacity: 0;
-    transform: translateX(48px);
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  .vg-side-pane.is-expanded {
-    flex: 1 1 0%;
-    width: 100%;
-    background: #f5f7fa;
-    border-left-color: transparent;
-    box-shadow: none;
-  }
-}
-
-@media (min-width: 1024px) {
-  .vg-side-pane:not(.is-expanded):not(.is-entering-collapsed) {
-    flex-basis: 490px;
-    width: 490px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .vg-side-pane:not(.is-expanded):not(.is-entering-collapsed) {
-    flex-basis: 530px;
-    width: 530px;
-  }
-}
-
-/* ==================== 模組切換・列表詳情・樓層升降・手機抽屜 精緻轉場動效 ==================== */
-@keyframes vgSlideFromRight {
-  from {
-    opacity: 0;
-    transform: translateX(26px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes vgSlideFromLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-26px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes vgPanelRevealUp {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.vg-panel-stage--right {
-  animation: vgSlideFromRight 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.vg-panel-stage--left {
-  animation: vgSlideFromLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.vg-panel-stage--reveal {
-  animation: vgPanelRevealUp 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
-}
-
-/* 攤位詳情卡 ↔ 參展商清單 微幅滑入 */
-@keyframes vgDetailSlideIn {
-  from {
-    opacity: 0;
-    transform: translateX(18px) scale(0.992);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0) scale(1);
-  }
-}
-
-@keyframes vgListSlideBack {
-  from {
-    opacity: 0;
-    transform: translateX(-14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.vg-detail-enter {
-  animation: vgDetailSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.vg-list-enter {
-  animation: vgListSlideBack 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* 1F ↔ 4F 樓層切換升降動效（模擬搭電梯上樓／下樓空間感） */
-@keyframes vgFloorAscend {
-  from {
-    opacity: 0.22;
-    transform: translateY(20px) scale(0.965);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes vgFloorDescend {
-  from {
-    opacity: 0.22;
-    transform: translateY(-20px) scale(0.965);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.vg-floor-ascend {
-  animation: vgFloorAscend 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.vg-floor-descend {
-  animation: vgFloorDescend 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* TopNav 電腦版頁籤底部滑動漸層光條 */
-.vg-nav-indicator {
-  position: absolute;
-  bottom: 2px;
-  left: 0;
-  height: 2.5px;
-  border-radius: 999px;
-  pointer-events: none;
-  transition:
-    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease;
-}
-
-/* TopNav 1F / 4F 滑動膠囊底塊 */
-.vg-floor-pill {
-  position: relative;
-  display: inline-flex;
-  background: #f1f5fa;
-  padding: 2px;
-  border-radius: 999px;
-}
-
-.vg-floor-pill__thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  bottom: 2px;
-  width: calc(50% - 2px);
-  border-radius: 999px;
-  background: #00b08b;
-  box-shadow: 0 2px 6px rgba(0, 176, 139, 0.28);
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
-.vg-floor-pill__thumb.is-4f {
-  transform: translateX(100%);
-}
-
-/* 手機版 Bottom Sheet：全 GPU translateY 阻尼升降（絕不改動 height 防手機掉幀） */
-.vg-mobile-sheet {
-  height: min(62vh, 520px);
-  transform: translateY(calc(100% - 56px));
-  transition:
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.32s ease,
-    box-shadow 0.38s ease;
-  will-change: transform, opacity;
-}
-
-.vg-mobile-sheet.is-expanded {
-  transform: translateY(0);
-}
-
-.vg-mobile-sheet.is-entering-hidden {
-  transform: translateY(105%);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.vg-mobile-sheet__chevron {
-  display: inline-block;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.vg-mobile-sheet.is-expanded .vg-mobile-sheet__chevron {
-  transform: rotate(180deg);
-}
-
-.vg-mobile-sheet__body {
-  opacity: 0;
-  transform: translateY(10px);
-  pointer-events: none;
-  transition:
-    opacity 0.32s ease 0.06s,
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
-}
-
-.vg-mobile-sheet.is-expanded .vg-mobile-sheet__body {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-
-/* 手機版地圖在 AI 媒合抽屜滑入時柔和左退微縮，與右側滑入抽屜形成空間推拉感 */
-@media (max-width: 767px) {
-  .vg-map-pane.is-mobile-receded {
-    transform: translateX(-26px) scale(0.955);
-    opacity: 0.45;
-  }
-}
-
-/* 手機版漢堡選單：開啟與關閉皆有柔和遮罩與彈性滑動動效 */
-@keyframes vgBackdropFade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes vgBackdropOut {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes vgMenuDropIn {
-  from {
-    opacity: 0;
-    transform: translateY(-14px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes vgMenuLiftOut {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-12px) scale(0.985);
-  }
-}
-
-.vg-mobile-backdrop {
-  animation: vgBackdropFade 0.22s ease both;
-}
-
-.vg-mobile-backdrop.is-closing {
-  animation: vgBackdropOut 0.2s ease both;
-}
-
-.vg-mobile-menu {
-  animation: vgMenuDropIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.vg-mobile-menu.is-closing {
-  animation: vgMenuLiftOut 0.2s cubic-bezier(0.4, 0, 1, 1) both;
-}
-
-/* 浮動提示條彈入動畫 */
-@keyframes vgToastPop {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -12px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
-}
-
-.vg-toast-pop {
-  animation: vgToastPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* AI 媒合開啟地圖指引時，貼在左右交界線上的「◀ 收合平面圖」浮動直式切換柄 */
-.vg-seam-collapse-btn {
-  position: absolute;
-  left: -32px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 32px;
-  padding: 14px 4px;
-  border-radius: 12px 0 0 12px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-right: none;
-  box-shadow: -4px 4px 16px rgba(15, 23, 42, 0.12);
-  color: #2a1b4d;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-  z-index: 30;
-  transition: background-color 0.18s ease, color 0.18s ease, left 0.18s ease;
-}
-
-.vg-seam-collapse-btn:hover {
-  background: #46237f;
-  color: #ffffff;
-  left: -34px;
-}
-
-.vg-seam-collapse-btn__label {
-  writing-mode: vertical-rl;
-  text-orientation: upright;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-}
-
-/* AI 媒合面板內容水平滑入動效 */
-@keyframes vgMatchPaneSlideIn {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.vg-match-enter {
-  animation: vgMatchPaneSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* 手機版 AI 媒合水平左右滑出／滑入抽屜（始終掛載以確保切換進出皆有流暢水平滑移） */
-.vg-mobile-match-drawer {
-  position: fixed;
-  top: 52px;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 42;
-  background: #f5f7fa;
-  display: flex;
-  flex-direction: column;
-  transform: translateX(0);
-  opacity: 1;
-  box-shadow: -10px 0 30px rgba(15, 23, 42, 0.14);
-  will-change: transform, opacity;
-  transition:
-    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.34s ease;
-}
-
-.vg-mobile-match-drawer.is-slid-away {
-  transform: translateX(104%);
-  opacity: 0;
-  pointer-events: none;
-  box-shadow: none;
-}
-
-@keyframes vgReopenTabSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-50%) translateX(100%);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(-50%) translateX(0);
-  }
-}
-
-.vg-mobile-reopen-tab {
-  position: fixed;
-  right: 0;
-  top: 52%;
-  transform: translateY(-50%);
-  z-index: 38;
-  padding: 12px 7px 12px 10px;
-  border-radius: 14px 0 0 14px;
-  background: #46237f;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 800;
-  writing-mode: vertical-rl;
-  text-orientation: upright;
-  letter-spacing: 0.1em;
-  box-shadow: -4px 4px 18px rgba(70, 35, 127, 0.32);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-right: none;
-  cursor: pointer;
-  animation: vgReopenTabSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 /* 減少動態無障礙設定 */
 @media (prefers-reduced-motion: reduce) {
 
@@ -1383,30 +778,7 @@
   .book-zoom-portal,
   .book-tab,
   .book-tab__sub,
-  .app-workspace-enter,
-  .vg-map-pane,
-  .vg-map-rail,
-  .vg-side-pane,
-  .vg-match-enter,
-  .vg-mobile-match-drawer,
-  .vg-topnav-wrap,
-  .vg-panel-stage--right,
-  .vg-panel-stage--left,
-  .vg-panel-stage--reveal,
-  .vg-detail-enter,
-  .vg-list-enter,
-  .vg-floor-ascend,
-  .vg-floor-descend,
-  .vg-nav-indicator,
-  .vg-floor-pill__thumb,
-  .vg-mobile-sheet,
-  .vg-mobile-sheet__chevron,
-  .vg-mobile-sheet__body,
-  .vg-mobile-reopen-tab,
-  .vg-mobile-backdrop,
-  .vg-mobile-menu,
-  .vg-toast-pop,
-  .cover-shell {
+  .app-workspace-enter {
     transition: none !important;
     animation: none !important;
   }

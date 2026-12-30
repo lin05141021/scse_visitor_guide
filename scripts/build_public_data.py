@@ -27,6 +27,8 @@ DATA_OUT = VISITOR_DIR / "data"
 
 sys.path.insert(0, str(EXPO_DIR))
 
+from src.stage1_finance.payment_matcher import separate_reconciliation_records  # noqa: E402
+from src.stage1_finance.tele_parser import load_tele  # noqa: E402
 from src.stage2_floorplan.exhibitor_master_list import build_reconciled_master_exhibitor_df  # noqa: E402
 from src.stage4_guidebook.visitor_guide_exporter import (  # noqa: E402
     build_visitor_guide_payload,
@@ -120,15 +122,46 @@ def verify_zero_overlap(booths_by_floor: Dict[str, List[Dict[str, Any]]]) -> Lis
     return overlaps
 
 
+def load_exhibitors_from_tele_xls(tele_xls_path: str) -> List[Dict[str, Any]]:
+    """直接從最新 77 欄（或 76 欄）展務系統 .xls 讀取有效參展商（自動排除退展、測試列與純活動費）。"""
+    recs = load_tele(tele_xls_path)
+    elig, _excl = separate_reconciliation_records(recs, exclusions=[])
+    out: List[Dict[str, Any]] = []
+    for r in elig:
+        cnt = int(r.get("booth_count") or 0)
+        if cnt <= 0:
+            continue
+        fl = str(r.get("floor") or "").strip()
+        if fl not in ("1F", "4F"):
+            dom_s = str(r.get("domain") or "")
+            fl = "4F" if any(k in dom_s for k in ("淨零", "永續", "韌性", "新創", "特色主題")) else "1F"
+        out.append({
+            "serial_no": str(r.get("serial_no") or "").strip(),
+            "display_name": str(r.get("display_name") or "").strip(),
+            "company_name": str(r.get("company_name") or "").strip(),
+            "company_name_en": str(r.get("company_name_en") or "").strip(),
+            "area_domain": str(r.get("domain") or "未分類").strip(),
+            "booth_count": cnt,
+            "floor": fl,
+            "booth_no": str(r.get("booth_no") or "").strip(),
+            "website": str(r.get("website") or "").strip(),
+        })
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build public visitor_data.json for 2027 SCSE Visitor Guide")
+    parser.add_argument("--tele-xls", default="", help="Optional path to latest tele2027 .xls export")
     parser.add_argument("--guidebook-xlsx", default="", help="Optional path to 9-column Guide Book Excel export")
     args = parser.parse_args()
 
     copy_floorplan_assets()
     db_path = str(EXPO_DIR / "outputs" / "app_data.sqlite")
     specs = load_floor_specs()
-    exhibitors = load_exhibitors_from_master_df(db_path)
+    if args.tele_xls:
+        exhibitors = load_exhibitors_from_tele_xls(args.tele_xls)
+    else:
+        exhibitors = load_exhibitors_from_master_df(db_path)
     events = load_events()
 
     gb_map = load_guidebook_public_map_from_db(db_path)
