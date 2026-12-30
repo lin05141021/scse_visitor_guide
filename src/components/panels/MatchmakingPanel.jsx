@@ -263,21 +263,27 @@ window.MatchmakingPanel = function MatchmakingPanel({
     returnUrl: guideBaseUrl,
   }) || "";
 
-  // ── 畫面 A：已開啟平面圖指引模式（左側顯示平面圖，右側維持精簡指引與 Top 3 快速切換） ──
+  // ── 畫面 A：已開啟平面圖指引模式（左側滑出平面圖，右側顯示指引卡與 Top 3 快速切換） ──
   if (mapOpen) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4 vg-match-enter">
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm sm:text-base font-extrabold text-[#2A1B4D]">
+              {isEn ? "AI Matchmaking Guide" : "AI 推薦攤位指引"}
+            </h2>
+            <span className="px-2 py-0.5 rounded-full bg-[#E6F7F3] text-[#00897B] text-[10.5px] font-bold">
+              {isEn ? "Map Open" : "平面圖已展開"}
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => onToggleMapOpen && onToggleMapOpen(false)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F1F5FA] hover:bg-[#E2E8F0] text-[#2A1B4D] font-extrabold text-xs transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F1F5FA] hover:bg-[#E2E8F0] text-[#2A1B4D] font-bold text-[11px] transition"
+            title={isEn ? "Collapse Floorplan to Left" : "將平面圖收合回左側，展開雙欄對話"}
           >
-            ← {isEn ? "Collapse Map & Return to AI Chat" : "收合平面圖・回到 AI 雙欄對話"}
+            ◀ {isEn ? "Collapse Map" : "收合平面圖"}
           </button>
-          <span className="px-2 py-0.5 rounded-full bg-[#E6F7F3] text-[#00897B] text-[10.5px] font-bold">
-            {isEn ? "Map Guide Active" : "平面圖指引中"}
-          </span>
         </div>
 
         {/* 目前定位廠商指引卡 */}
@@ -354,12 +360,19 @@ window.MatchmakingPanel = function MatchmakingPanel({
     );
   }
 
-  // ── 畫面 B：預設全幅雙欄 AI 媒合示意介面（平面圖收合，展開對話區 ＋ 右側 Top 3 推薦廠商） ──
+  // ── 畫面 B：預設全幅雙欄 AI 媒合示意介面（平面圖滑收至左側，展開對話區 ＋ 右側 Top 3 推薦廠商） ──
   return (
-    <div className="h-full flex flex-col max-w-6xl mx-auto gap-4">
-      {/* 頂部精簡工具列 */}
+    <div className="h-full flex flex-col max-w-6xl mx-auto gap-4 vg-match-enter">
+      {/* 頂部精簡工具列（桌機版由最左側停靠條展開平面圖；手機版於左上角提供左滑展開按鈕） */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80 shrink-0">
         <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => onToggleMapOpen && onToggleMapOpen(true)}
+            className="md:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[#2A1B4D] font-extrabold text-xs shadow-2xs"
+          >
+            ◀ {isEn ? "Map" : "展開平面圖"}
+          </button>
           <h2 className="text-base sm:text-lg font-extrabold text-[#2A1B4D]">
             {isEn ? "AI B2B Matchmaking" : "AI 商機媒合顧問"}
           </h2>
@@ -372,19 +385,12 @@ window.MatchmakingPanel = function MatchmakingPanel({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onToggleMapOpen && onToggleMapOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs shadow-2xs transition"
-          >
-            🗺️ {isEn ? "Open Floorplan" : "展開平面圖"}
-          </button>
           {externalHref && (
             <a
               href={externalHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition"
+              className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-bold text-xs transition"
             >
               {isEn ? "External Portal ↗" : "外部媒合頁 ↗"}
             </a>

@@ -8,8 +8,9 @@
 //   3. 五大獨立模組互不干擾：explore(自由探索) / tour(主題導覽) / match(AI媒合) / events(論壇活動) / info(觀展須知)
 // ============================================================================
 
-const { useState, useEffect, useMemo } = React;
+const { useState, useEffect, useMemo, useRef } = React;
 const FAV_STORAGE_KEY = "scse2027_visitor_favorites_v1";
+const MODULE_ORDER = ["explore", "tour", "match", "events", "info"];
 
 function parseCsvRows(csvText) {
   const lines = csvText.split(/\r?\n/).filter((l) => l.trim());
@@ -68,6 +69,11 @@ function App() {
   const [mobileSheetExpanded, setMobileSheetExpanded] = useState(false);
   // AI 媒合專屬狀態：預設平面圖收合、側邊欄位放大為雙欄對話示意介面，點擊推薦廠商後才打開平面圖指引
   const [matchMapOpen, setMatchMapOpen] = useState(false);
+  // 全站轉場編舞狀態：從封面翻頁展開後的「大平面圖漸縮 → 右側欄展開」、模組方向滑動、返回封面淡出
+  const [coverEntrancePhase, setCoverEntrancePhase] = useState("idle"); // "idle" | "pre"
+  const [panelAnimCls, setPanelAnimCls] = useState("vg-panel-stage--reveal");
+  const [isExitingToCover, setIsExitingToCover] = useState(false);
+  const transitionTimersRef = useRef([]);
   const [toastMsg, setToastMsg] = useState("");
   const [fromSource, setFromSource] = useState(""); // e.g. "ai_match"
   const [showFromBanner, setShowFromBanner] = useState(false);
@@ -272,24 +278,93 @@ function App() {
     };
   }, [data]);
 
-  const handleEnterModule = (modId) => {
-    setActiveModule(modId);
-    // 進入 AI 媒合時預設收合平面圖、放大雙欄對話視窗；點推薦廠商才展開平面圖指引
-    if (modId === "match") {
-      setMatchMapOpen(false);
+  const clearTransitionTimers = () => {
+    transitionTimersRef.current.forEach((t) => clearTimeout(t));
+    transitionTimersRef.current = [];
+  };
+
+  useEffect(() => () => clearTransitionTimers(), []);
+
+  const handleEnterModule = (modId, opts = {}) => {
+    clearTransitionTimers();
+
+    // 返回封面海報：先柔和淡出微縮再接回封面頁，消除硬切感
+    if (!modId) {
+      const prefersReduced =
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.VisitorTracker?.track("cover_return", {
+        module: "cover",
+        floor,
+        lang,
+        target_id: "cover",
+        target_name: "cover",
+      });
+      try {
+        window.history.pushState({ module: null }, "", window.location.pathname);
+      } catch { }
+      if (prefersReduced) {
+        setActiveModule(null);
+        setMobileSheetExpanded(false);
+        return;
+      }
+      setIsExitingToCover(true);
+      const tBack = setTimeout(() => {
+        setActiveModule(null);
+        setIsExitingToCover(false);
+        setMobileSheetExpanded(false);
+      }, 240);
+      transitionTimersRef.current.push(tBack);
+      return;
     }
-    // 自由探索下方功能列預設收合，讓民眾一進入直接看到完整平面圖；其餘模組展開對應面板
-    setMobileSheetExpanded(modId ? modId !== "explore" : false);
-    window.VisitorTracker?.track(modId ? "module_enter" : "cover_return", {
-      module: modId || "cover",
+
+    const fromCover = Boolean(opts && opts.fromCover);
+    const prevIdx = MODULE_ORDER.indexOf(activeModule);
+    const nextIdx = MODULE_ORDER.indexOf(modId);
+
+    if (fromCover) {
+      // 編舞第 3 拍：先以全幅大平面圖無縫接住書頁放大層，120ms 後平滑漸縮平面圖並由右側展開側欄！
+      setIsExitingToCover(false);
+      setCoverEntrancePhase("pre");
+      setPanelAnimCls("vg-panel-stage--reveal");
+      setActiveModule(modId);
+      setMobileSheetExpanded(false);
+      if (modId === "match") {
+        setMatchMapOpen(true);
+      }
+      const tSettle = setTimeout(() => {
+        setCoverEntrancePhase("idle");
+        if (modId === "match") {
+          setMatchMapOpen(false);
+        }
+        setMobileSheetExpanded(modId !== "explore");
+      }, modId === "match" ? 170 : 120);
+      transitionTimersRef.current.push(tSettle);
+    } else {
+      // 內頁五大模組互切：依頁籤左右順序套用方向感知滑動轉場
+      setCoverEntrancePhase("idle");
+      setIsExitingToCover(false);
+      if (prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx) {
+        setPanelAnimCls(nextIdx > prevIdx ? "vg-panel-stage--right" : "vg-panel-stage--left");
+      } else {
+        setPanelAnimCls("vg-panel-stage--reveal");
+      }
+      setActiveModule(modId);
+      if (modId === "match") {
+        setMatchMapOpen(false);
+      }
+      setMobileSheetExpanded(modId !== "explore");
+    }
+
+    window.VisitorTracker?.track("module_enter", {
+      module: modId,
       floor,
       lang,
-      target_id: modId || "cover",
-      target_name: modId || "cover",
+      target_id: modId,
+      target_name: modId,
     });
     try {
       // 保留瀏覽器上一頁返回封面能力，同時維持乾淨網址（避免按 F5 重新整理時卡在內頁看不到封面）
-      window.history.pushState({ module: modId || null }, "", window.location.pathname);
+      window.history.pushState({ module: modId }, "", window.location.pathname);
     } catch { }
   };
 
@@ -521,12 +596,14 @@ function App() {
   };
 
   // ── 畫面 2：以互動平面圖為主軸 ＋ 電腦版加寬右側欄 / 手機版下方升起抽屜（淺色專業版） ──
+  const isCoverPreEnter = coverEntrancePhase === "pre";
   return (
-    <div className="h-screen flex flex-col bg-[#F1F5FA] text-slate-900 overflow-hidden relative app-workspace-enter">
+    <div className={`h-screen flex flex-col bg-[#F1F5FA] text-slate-900 overflow-hidden relative app-workspace-enter ${isExitingToCover ? "is-exiting-to-cover" : ""}`}>
       <window.TopNav
         lang={lang}
         floor={floor}
         activeModule={activeModule}
+        preEnter={isCoverPreEnter}
         onBackToCover={() => handleEnterModule(null)}
         onSelectModule={handleEnterModule}
         onFloorChange={(fl) => {
@@ -593,13 +670,28 @@ function App() {
         );
       })()}
 
-      {/* 主工作區：AI 媒合預設收合平面圖、展開全幅雙欄對話；點擊推薦廠商後展開平面圖指引 */}
+      {/* 主工作區：左平面圖平滑收合至左側 ↔ 右側 AI 媒合雙欄平滑向左展開 */}
       {(() => {
-        const isMatchFullPane = activeModule === "match" && !matchMapOpen;
+        const isMatchMode = activeModule === "match";
+        const isMatchFullPane = isMatchMode && !matchMapOpen;
         return (
-          <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
-            {/* 左側／背景主軸：互動平面圖（AI 媒合未點廠商前於桌機版收合） */}
-            {!isMatchFullPane && (
+          <div className="vg-workspace">
+            {/* 桌機版最左側停靠條：當平面圖收合至左側時顯示，點一下平面圖即由左側滑出展開 */}
+            <button
+              type="button"
+              onClick={() => setMatchMapOpen(true)}
+              className={`vg-map-rail ${isMatchFullPane ? "is-visible" : ""}`}
+              title={isEn ? "Slide Open Floorplan" : "由左側展開互動平面圖"}
+              aria-label={isEn ? "Expand floorplan" : "展開平面圖"}
+            >
+              <span className="vg-map-rail__arrow">›</span>
+              <span className="vg-map-rail__label">
+                {isEn ? "FLOORPLAN" : "展開平面圖"}
+              </span>
+            </button>
+
+            {/* 左側／背景主軸：互動平面圖（桌機向左收合；手機 AI 媒合滑入時柔和左退微縮） */}
+            <div className={`vg-map-pane ${isMatchFullPane ? "is-collapsed" : ""} ${isMatchMode && !matchMapOpen && !isCoverPreEnter ? "is-mobile-receded" : ""}`}>
               <window.InteractiveMap
                 floor={floor}
                 lang={lang}
@@ -610,66 +702,90 @@ function App() {
                 activeRoute={activeRoute}
                 selectedBoothId={selectedBooth?.id || null}
                 mobileSheetExpanded={mobileSheetExpanded}
+                mapCollapsed={isMatchFullPane}
                 searchQuery={searchQuery}
                 favorites={favorites}
                 visitedIds={visitedIds}
                 onSelectBooth={handleSelectBoothOnMap}
               />
-            )}
+            </div>
 
-            {/* 網頁版：一般模組為加寬右側欄；AI 媒合收合地圖時放大為全幅雙欄工作區 */}
-            <aside
-              className={
-                isMatchFullPane
-                  ? "hidden md:flex md:flex-col flex-1 w-full bg-[#F5F7FA] overflow-hidden z-20"
-                  : "hidden md:flex md:flex-col w-[440px] lg:w-[490px] xl:w-[530px] shrink-0 bg-white border-l border-slate-200 overflow-hidden z-20 shadow-[-4px_0_20px_rgba(15,23,42,0.06)]"
-              }
-            >
+            {/* 網頁版：右側面板（翻開書頁後自右平滑展開；AI 媒合收合地圖時向左展開佔滿） */}
+            <aside className={`vg-side-pane ${isCoverPreEnter ? "is-entering-collapsed" : ""} ${!isCoverPreEnter && isMatchFullPane ? "is-expanded" : ""}`}>
+              {/* AI 媒合開啟平面圖指引時，貼在左右交界線上的「◀ 收合平面圖」把柄 */}
+              {isMatchMode && matchMapOpen && !isCoverPreEnter && (
+                <button
+                  type="button"
+                  onClick={() => setMatchMapOpen(false)}
+                  className="vg-seam-collapse-btn"
+                  title={isEn ? "Collapse floorplan to left" : "將平面圖向左收合，展開 AI 雙欄對話"}
+                  aria-label={isEn ? "Collapse floorplan" : "收合平面圖"}
+                >
+                  <span style={{ fontSize: "12px", fontWeight: 900 }}>‹</span>
+                  <span className="vg-seam-collapse-btn__label">
+                    {isEn ? "HIDE MAP" : "收合平面圖"}
+                  </span>
+                </button>
+              )}
               <div className={`flex-1 overflow-y-auto ${isMatchFullPane ? "p-5 lg:p-6" : "p-5"}`}>
-                {renderActivePanel()}
+                <div key={`pane-${activeModule}`} className={panelAnimCls}>
+                  {renderActivePanel()}
+                </div>
               </div>
             </aside>
 
-            {/* 手機版：下方升起抽屜（AI 媒合預設幾乎滿版，點擊推薦廠商後自動收合顯示平面圖） */}
+            {/* 手機版：AI 媒合水平左右滑出／滑入抽屜（始終掛載，確保切進／切出 AI 媒合皆平滑橫向推拉） */}
+            <section className={`md:hidden vg-mobile-match-drawer ${(!isMatchMode || matchMapOpen || isCoverPreEnter) ? "is-slid-away" : ""}`}>
+              {isMatchMode && (
+                <div key={`m-match-${activeModule}`} className={`flex-1 overflow-y-auto p-4 ${panelAnimCls}`}>
+                  {renderActivePanel()}
+                </div>
+              )}
+            </section>
+            {isMatchMode && matchMapOpen && !isCoverPreEnter && (
+              <button
+                type="button"
+                onClick={() => setMatchMapOpen(false)}
+                className="md:hidden vg-mobile-reopen-tab"
+                aria-label={isEn ? "Back to AI Matchmaking" : "返回 AI 媒合"}
+              >
+                {isEn ? "AI MATCH" : "‹ 返回 AI 媒合"}
+              </button>
+            )}
+
+            {/* 其他四大模組手機版：全 GPU translateY 阻尼絲滑升起／收合底部抽屜 Bottom Sheet */}
             <section
-              className={`md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t-2 border-[#46237F]/70 rounded-t-2xl shadow-[0_-10px_30px_rgba(15,23,42,0.16)] flex flex-col transition-all duration-200 ${
-                mobileSheetExpanded
-                  ? (isMatchFullPane ? "h-[calc(100dvh-56px)] rounded-t-none border-t-0" : "h-[60vh]")
-                  : "h-[54px]"
+              className={`md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t-2 border-[#46237F]/70 rounded-t-2xl shadow-[0_-10px_30px_rgba(15,23,42,0.16)] flex flex-col vg-mobile-sheet ${
+                (isMatchMode || isCoverPreEnter) ? "is-entering-hidden" : ""
+              } ${
+                (!isMatchMode && !isCoverPreEnter && mobileSheetExpanded) ? "is-expanded" : ""
               }`}
             >
-              {/* 抽屜把手列 */}
               <button
-                onClick={() => {
-                  if (isMatchFullPane && mobileSheetExpanded) {
-                    setMatchMapOpen(true);
-                    setMobileSheetExpanded(false);
-                  } else {
-                    setMobileSheetExpanded((v) => !v);
-                  }
-                }}
-                className="w-full px-4 py-3 flex items-center justify-between bg-[#F8FAFC] border-b border-slate-200 rounded-t-2xl shrink-0"
+                onClick={() => setMobileSheetExpanded((v) => !v)}
+                className="w-full h-[56px] px-4 flex items-center justify-between bg-[#F8FAFC] border-b border-slate-200 rounded-t-2xl shrink-0 active:bg-slate-100 transition-colors"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="w-8 h-1 rounded-full bg-[#46237F]/50 inline-block shrink-0"></span>
                   <span className="text-xs font-extrabold text-slate-900 truncate">
                     {moduleTitles[activeModule]}
-                    {selectedBooth && (activeModule === "explore" || activeModule === "match")
+                    {selectedBooth && activeModule === "explore"
                       ? ` • ${isEn ? selectedBooth.display_name_en : selectedBooth.display_name}`
                       : ""}
                   </span>
                 </div>
-                <span className="text-[11px] font-bold text-[#46237F] shrink-0">
-                  {mobileSheetExpanded ? (isEn ? "Collapse ▼" : "收合看地圖 ▼") : (isEn ? "Expand ▲" : "展開內容 ▲")}
+                <span className="text-[11px] font-bold text-[#46237F] shrink-0 flex items-center gap-1">
+                  <span>{mobileSheetExpanded ? (isEn ? "Collapse" : "收合看地圖") : (isEn ? "Expand" : "展開內容")}</span>
+                  <span className="vg-mobile-sheet__chevron">▲</span>
                 </span>
               </button>
-
-              {/* 抽屜主內容區 */}
-              {mobileSheetExpanded && (
-                <div className={`flex-1 overflow-y-auto p-4 ${isMatchFullPane ? "bg-[#F5F7FA]" : "bg-white"}`}>
-                  {renderActivePanel()}
-                </div>
-              )}
+              <div className="flex-1 overflow-y-auto p-4 bg-white vg-mobile-sheet__body">
+                {!isMatchMode && (
+                  <div key={`m-pane-${activeModule}`} className={panelAnimCls}>
+                    {renderActivePanel()}
+                  </div>
+                )}
+              </div>
             </section>
           </div>
         );
@@ -677,7 +793,10 @@ function App() {
 
       {/* 輕量浮動提示條 */}
       {toastMsg && (
-        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-full bg-[#2A1B4D] text-white text-xs font-bold shadow-lg border border-purple-300/40">
+        <div
+          key={toastMsg}
+          className="fixed top-14 left-1/2 z-50 px-4 py-1.5 rounded-full bg-[#2A1B4D] text-white text-xs font-bold shadow-lg border border-purple-300/40 vg-toast-pop"
+        >
           {toastMsg}
         </div>
       )}
